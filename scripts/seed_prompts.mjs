@@ -3,7 +3,7 @@ import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
 const serviceAccount = JSON.parse(
-  fs.readFileSync("./north-ibie-corpus-firebase-adminsdk-fbsvc-0347dda76f.json.json", "utf8")
+  fs.readFileSync("./north-ibie-corpus-firebase-adminsdk-fbsvc-0347dda76f.json", "utf8")
 );
 
 initializeApp({
