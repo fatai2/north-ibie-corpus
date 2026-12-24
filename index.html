@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>North Ibie (Ivie) Speech & Text Corpus Collector</title>
+  <title>North Ibie (Etsako) Speech & Text Corpus Collector</title>
   <style>
     :root {
       --primary: #0f766e;       /* Deep Teal */
@@ -77,16 +77,16 @@
       letter-spacing: 0.03em;
     }
 
+    .badge-demo {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
+
     .badge-live {
       background: #dcfce7;
       color: #166534;
       border: 1px solid #86efac;
-    }
-
-    .badge-error {
-      background: #fee2e2;
-      color: #991b1b;
-      border: 1px solid #fca5a5;
     }
 
     .profile-pill {
@@ -141,17 +141,6 @@
       max-width: 720px;
       margin: 1rem auto;
       padding: 0 1rem;
-    }
-
-    .error-banner {
-      display: none;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #991b1b;
-      border-radius: var(--radius);
-      padding: 0.9rem 1rem;
-      margin-bottom: 1rem;
-      font-size: 0.88rem;
     }
 
     .view {
@@ -579,7 +568,7 @@
     <div class="header-top">
       <div class="brand">
         <h1>North Ibie Corpus</h1>
-        <span id="modeBadge" class="badge badge-live">Connecting...</span>
+        <span id="modeBadge" class="badge badge-demo">Local Demo</span>
       </div>
       <button id="openProfileBtn" class="profile-pill" title="Edit Contributor Profile">
         <span>👤</span>
@@ -594,8 +583,6 @@
   </header>
 
   <main>
-    <div id="firebaseErrorBanner" class="error-banner" role="alert"></div>
-
     <!-- VIEW 1: CONTRIBUTE -->
     <section id="contributeView" class="view active">
       <div class="card">
@@ -610,7 +597,7 @@
 
         <!-- Etsako / Edoid Orthography Helper Bar -->
         <div class="ortho-label">
-          <span>North Ibie (Ivie) Orthography Helper</span>
+          <span>North Ibie (Etsako) Orthography Helper</span>
           <span>Tap to insert</span>
         </div>
         <div id="orthoBar" class="ortho-bar" aria-label="Special characters and tone marks"></div>
@@ -782,6 +769,7 @@
   <div id="toast"></div>
 
   <!-- APPLICATION LOGIC (ES MODULES + FIREBASE CDN) -->
+  <!-- APPLICATION LOGIC (ES MODULES + FIREBASE CDN) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
@@ -806,240 +794,320 @@
 		appId: "1:726366568813:web:4ce7f2f67360065a2a5a64"
 	};
 
-    const isDemoMode = !firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("YOUR_");
+    const modeBadge = document.getElementById("modeBadge");
+    const errorBanner = document.getElementById("firebaseErrorBanner");
+
+    // Module-scoped Firebase state (declared before any async functions)
+    let app = null;
     let db = null;
     let storage = null;
+    let firebaseReady = false;
 
-    if (!isDemoMode) {
-      const app = initializeApp(firebaseConfig);
-      db = getFirestore(app);
-      storage = getStorage(app);
-      const badge = document.getElementById("modeBadge");
-      badge.textContent = "Live Firebase";
-      badge.className = "badge badge-live";
-    };
+    function showFirebaseError(badgeText, message) {
+      modeBadge.textContent = badgeText;
+      modeBadge.className = "badge badge-error";
+      errorBanner.textContent = message;
+      errorBanner.style.display = "block";
+    }
+
+    function clearFirebaseError() {
+      errorBanner.textContent = "";
+      errorBanner.style.display = "none";
+    }
+
+    function hasPlaceholderConfig(cfg) {
+      return !cfg.apiKey || !cfg.projectId || cfg.apiKey.startsWith("YOUR_") || cfg.projectId.startsWith("YOUR_");
+    }
+
+    function classifyFirestoreError(err) {
+      const code = String(err?.code || "").toLowerCase();
+      const msg = String(err?.message || "").toLowerCase();
+
+      if (code.includes("permission-denied") || msg.includes("missing or insufficient permissions")) {
+        return {
+          badge: "Rules Blocked",
+          message:
+            "Firestore read check failed (permission-denied): your security rules blocked read access to 'submissions'. Update Firestore rules to allow reads or check your project."
+        };
+      }
+      if (code.includes("unavailable") || code.includes("network") || msg.includes("offline") || msg.includes("failed to fetch")) {
+        return {
+          badge: "Network Error",
+          message:
+            "Firestore read check failed (network/unavailable): could not reach Firestore. Check your internet connection, ad blockers, or Firebase project status."
+        };
+      }
+      return {
+        badge: "DB Error",
+        message: `Firestore read check failed (${err?.code || "error"}): ${err?.message || "Unknown error"}.`
+      };
+    }
+
+    function initFirebaseClient() {
+      if (hasPlaceholderConfig(firebaseConfig)) {
+        firebaseReady = false;
+        showFirebaseError(
+          "Config Error",
+          "Firebase is not configured: replace the placeholder values in firebaseConfig inside index.html to enable live Firestore and Storage."
+        );
+        return false;
+      }
+
+      try {
+        app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        storage = getStorage(app);
+        firebaseReady = true;
+        return true;
+      } catch (err) {
+        console.error("Firebase initialization error:", err);
+        firebaseReady = false;
+        showFirebaseError("Config Error", `Firebase initialization failed: ${err.message || err}`);
+        return false;
+      }
+    }
+
+    async function checkFirestoreReadAccess() {
+      if (!firebaseReady || !db) return false;
+      try {
+        await getDocs(query(collection(db, "submissions"), limit(1)));
+        clearFirebaseError();
+        modeBadge.textContent = "Live Firebase";
+        modeBadge.className = "badge badge-live";
+        return true;
+      } catch (err) {
+        console.error("Firestore boot read check failed:", err);
+        firebaseReady = false;
+        const info = classifyFirestoreError(err);
+        showFirebaseError(info.badge, info.message);
+        validateSubmitReady();
+        return false;
+      }
+    }
 
     /**
      * =========================================================================
-     * CURATED STARTER PROMPTS (DOMAINS FOR LOW-RESOURCE ASR/MT)
+     * 25 CURATED STARTER PROMPTS (DOMAINS FOR LOW-RESOURCE ASR/MT)
      * =========================================================================
      */
     const STARTER_PROMPTS = [
-		{ id: "NIB_001", category: "Greetings", text: "Good morning." },
-		{ id: "NIB_002", category: "Greetings", text: "Good afternoon." },
-		{ id: "NIB_003", category: "Greetings", text: "Good evening." },
-		{ id: "NIB_004", category: "Greetings", text: "Welcome home." },
-		{ id: "NIB_005", category: "Greetings", text: "How are you doing?" },
-		{ id: "NIB_006", category: "Greetings", text: "I am doing well, thank God." },
-		{ id: "NIB_007", category: "Greetings", text: "How are the people at home?" },
-		{ id: "NIB_008", category: "Greetings", text: "How is your work going?" },
-		{ id: "NIB_009", category: "Greetings", text: "Well done." },
-		{ id: "NIB_010", category: "Greetings", text: "Thank you very much." },
-		{ id: "NIB_011", category: "Greetings", text: "Please forgive me." },
-		{ id: "NIB_012", category: "Greetings", text: "Safe journey." },
-		{ id: "NIB_013", category: "Greetings", text: "May God bless you." },
-		{ id: "NIB_014", category: "Greetings", text: "Sleep well until tomorrow." },
-		{ id: "NIB_015", category: "Greetings", text: "It has been a long time since we saw each other." },
-		{ id: "NIB_016", category: "Numbers & Time", text: "One, two, three, four, five." },
-		{ id: "NIB_017", category: "Numbers & Time", text: "Six, seven, eight, nine, ten." },
-		{ id: "NIB_018", category: "Numbers & Time", text: "Twenty." },
-		{ id: "NIB_019", category: "Numbers & Time", text: "Fifty." },
-		{ id: "NIB_020", category: "Numbers & Time", text: "One hundred." },
-		{ id: "NIB_021", category: "Numbers & Time", text: "One thousand naira." },
-		{ id: "NIB_022", category: "Numbers & Time", text: "Today." },
-		{ id: "NIB_023", category: "Numbers & Time", text: "Yesterday." },
-		{ id: "NIB_024", category: "Numbers & Time", text: "Tomorrow morning." },
-		{ id: "NIB_025", category: "Numbers & Time", text: "In the afternoon when the sun is hot." },
-		{ id: "NIB_026", category: "Numbers & Time", text: "At night." },
-		{ id: "NIB_027", category: "Numbers & Time", text: "What time is it?" },
-		{ id: "NIB_028", category: "Numbers & Time", text: "Market day is tomorrow." },
-		{ id: "NIB_029", category: "Numbers & Time", text: "Give me just a little bit." },
-		{ id: "NIB_030", category: "Numbers & Time", text: "They are very many." },
-		{ id: "NIB_031", category: "Family & Community", text: "My father." },
-		{ id: "NIB_032", category: "Family & Community", text: "My mother." },
-		{ id: "NIB_033", category: "Family & Community", text: "My child." },
-		{ id: "NIB_034", category: "Family & Community", text: "My older sibling." },
-		{ id: "NIB_035", category: "Family & Community", text: "My younger sibling." },
-		{ id: "NIB_036", category: "Family & Community", text: "Husband and wife." },
-		{ id: "NIB_037", category: "Family & Community", text: "The elders of the village." },
-		{ id: "NIB_038", category: "Family & Community", text: "The village king / traditional ruler." },
-		{ id: "NIB_039", category: "Family & Community", text: "What is your name?" },
-		{ id: "NIB_040", category: "Family & Community", text: "Which village are you from?" },
-		{ id: "NIB_041", category: "Family & Community", text: "I am from Imiegba." },
-		{ id: "NIB_042", category: "Family & Community", text: "I am from Iddo." },
-		{ id: "NIB_043", category: "Family & Community", text: "I am from Okpekpe." },
-		{ id: "NIB_044", category: "Family & Community", text: "We are all one family." },
-		{ id: "NIB_045", category: "Family & Community", text: "Respect your elders." },
-		{ id: "NIB_046", category: "Food & Cooking", text: "Drinking water." },
-		{ id: "NIB_047", category: "Food & Cooking", text: "I am hungry." },
-		{ id: "NIB_048", category: "Food & Cooking", text: "I am thirsty, please give me water." },
-		{ id: "NIB_049", category: "Food & Cooking", text: "Come and eat food." },
-		{ id: "NIB_050", category: "Food & Cooking", text: "Pounded yam and soup." },
-		{ id: "NIB_051", category: "Food & Cooking", text: "Garri and groundnut." },
-		{ id: "NIB_052", category: "Food & Cooking", text: "Palm oil." },
-		{ id: "NIB_053", category: "Food & Cooking", text: "Salt and pepper." },
-		{ id: "NIB_054", category: "Food & Cooking", text: "Meat and fish." },
-		{ id: "NIB_055", category: "Food & Cooking", text: "Roasted corn and pear." },
-		{ id: "NIB_056", category: "Food & Cooking", text: "Palm wine." },
-		{ id: "NIB_057", category: "Food & Cooking", text: "Kola nut." },
-		{ id: "NIB_058", category: "Food & Cooking", text: "The food is very sweet and delicious." },
-		{ id: "NIB_059", category: "Food & Cooking", text: "She is cooking in the kitchen." },
-		{ id: "NIB_060", category: "Food & Cooking", text: "Fetch firewood to make a fire." },
-		{ id: "NIB_061", category: "Farming & Nature", text: "I am going to the farm." },
-		{ id: "NIB_062", category: "Farming & Nature", text: "Yam, cassava, and cocoyam." },
-		{ id: "NIB_063", category: "Farming & Nature", text: "Maize and beans." },
-		{ id: "NIB_064", category: "Farming & Nature", text: "Cutlass and hoe." },
-		{ id: "NIB_065", category: "Farming & Nature", text: "The rain is falling heavily." },
-		{ id: "NIB_066", category: "Farming & Nature", text: "The sun is shining brightly." },
-		{ id: "NIB_067", category: "Farming & Nature", text: "Harmattan wind and dust." },
-		{ id: "NIB_068", category: "Farming & Nature", text: "Hills and rocks." },
-		{ id: "NIB_069", category: "Farming & Nature", text: "Stream and river." },
-		{ id: "NIB_070", category: "Farming & Nature", text: "Forest and trees." },
-		{ id: "NIB_071", category: "Farming & Nature", text: "Goat, chicken, and dog." },
-		{ id: "NIB_072", category: "Farming & Nature", text: "It is time to plant the seeds." },
-		{ id: "NIB_073", category: "Farming & Nature", text: "We are harvesting crops today." },
-		{ id: "NIB_074", category: "Farming & Nature", text: "The road to the farm is muddy." },
-		{ id: "NIB_075", category: "Farming & Nature", text: "Be careful of snakes in the bush." },
-		{ id: "NIB_076", category: "Market & Travel", text: "I am going to the market." },
-		{ id: "NIB_077", category: "Market & Travel", text: "How much does this cost?" },
-		{ id: "NIB_078", category: "Market & Travel", text: "It is too expensive, please reduce the price." },
-		{ id: "NIB_079", category: "Market & Travel", text: "I want to buy tomatoes and onions." },
-		{ id: "NIB_080", category: "Market & Travel", text: "Give me my change." },
-		{ id: "NIB_081", category: "Market & Travel", text: "I do not have money right now." },
-		{ id: "NIB_082", category: "Market & Travel", text: "Where are you going?" },
-		{ id: "NIB_083", category: "Market & Travel", text: "I am going to Auchi." },
-		{ id: "NIB_084", category: "Market & Travel", text: "Turn left at the junction." },
-		{ id: "NIB_085", category: "Market & Travel", text: "Go straight ahead." },
-		{ id: "NIB_086", category: "Market & Travel", text: "It is very far from here." },
-		{ id: "NIB_087", category: "Market & Travel", text: "It is close by." },
-		{ id: "NIB_088", category: "Market & Travel", text: "Wait for me at the roadside." },
-		{ id: "NIB_089", category: "Market & Travel", text: "The motorcycle is coming." },
-		{ id: "NIB_090", category: "Market & Travel", text: "Enter the house and sit down." },
-		{ id: "NIB_091", category: "Health & Daily Life", text: "Head, eyes, ears, and mouth." },
-		{ id: "NIB_092", category: "Health & Daily Life", text: "Hands and legs." },
-		{ id: "NIB_093", category: "Health & Daily Life", text: "My head is aching." },
-		{ id: "NIB_094", category: "Health & Daily Life", text: "My stomach hurts." },
-		{ id: "NIB_095", category: "Health & Daily Life", text: "I am feeling sick." },
-		{ id: "NIB_096", category: "Health & Daily Life", text: "I am going to the hospital." },
-		{ id: "NIB_097", category: "Health & Daily Life", text: "Take your medicine." },
-		{ id: "NIB_098", category: "Health & Daily Life", text: "I am tired, I need to rest." },
-		{ id: "NIB_099", category: "Health & Daily Life", text: "Wash your hands before eating." },
-		{ id: "NIB_100", category: "Health & Daily Life", text: "Sweep the compound." },
-		{ id: "NIB_101", category: "Health & Daily Life", text: "Close the door." },
-		{ id: "NIB_102", category: "Health & Daily Life", text: "Open the window." },
-		{ id: "NIB_103", category: "Health & Daily Life", text: "Speak slowly so I can understand." },
-		{ id: "NIB_104", category: "Health & Daily Life", text: "I do not understand what you said." },
-		{ id: "NIB_105", category: "Health & Daily Life", text: "Yes, that is true." },
-		{ id: "NIB_106", category: "Health & Daily Life", text: "No, it is not like that." },
-		{ id: "NIB_107", category: "Health & Daily Life", text: "I love speaking our language." },
-		{ id: "NIB_108", category: "Health & Daily Life", text: "Teach the children our mother tongue." },
-		{ id: "NIB_109", category: "Health & Daily Life", text: "Call me on the phone later." },
-		{ id: "NIB_110", category: "Health & Daily Life", text: "Thank you for helping me today." },
-		{id: "NUM-001", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "one"},
-		{id: "NUM-002", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "two"},
-		{id: "NUM-003", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "three"},
-		{id: "NUM-004", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "four"},
-		{id: "NUM-005", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "five"},
-		{id: "NUM-006", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "six"},
-		{id: "NUM-007", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "seven"},
-		{id: "NUM-008", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "eight"},
-		{id: "NUM-009", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "nine"},
-		{id: "NUM-010", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "ten"},
-		{id: "NUM-011", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "eleven"},
-		{id: "NUM-012", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "twelve"},
-		{id: "NUM-013", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "thirteen"},
-		{id: "NUM-014", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "fourteen"},
-		{id: "NUM-015", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "fifteen"},
-		{id: "NUM-016", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "sixteen"},
-		{id: "NUM-017", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "seventeen"},
-		{id: "NUM-018", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "eighteen"},
-		{id: "NUM-019", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "nineteen"},
-		{id: "NUM-020", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "twenty"},
-		{id: "NUM-021", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "twenty-one"},
-		{id: "NUM-022", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "thirty"},
-		{id: "NUM-023", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "thirty-two"},
-		{id: "NUM-024", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "forty"},
-		{id: "NUM-025", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "forty-three"},
-		{id: "NUM-026", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "fifty"},
-		{id: "NUM-027", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "sixty"},
-		{id: "NUM-028", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "seventy"},
-		{id: "NUM-029", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "eighty"},
-		{id: "NUM-030", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "ninety"},
-		{id: "NUM-031", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "one hundred"},
-		{id: "NUM-032", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "nine hundred"},
-		{id: "NUM-033", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "one thousand"},
-		{id: "NUM-034", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "twenty thousand"},
-		{id: "NUM-035", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "three hundred thousand"},
-		{id: "NUM-036", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "one million"},
-		{id: "NUM-037", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "two billion"},
-		{id: "NUM-038", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "three trillion"},
-		{id: "ORD-001", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "first"},
-		{id: "ORD-002", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "second"},
-		{id: "ORD-003", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "third"},
-		{id: "ORD-004", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "fourth"},
-		{id: "ORD-005", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "fifth"},
-		{id: "ORD-006", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "sixth"},
-		{id: "ORD-007", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "seventh"},
-		{id: "ORD-008", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "eighth"},
-		{id: "ORD-009", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "ninth"},
-		{id: "ORD-010", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "tenth"},
-		{id: "ORD-011", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "eleventh"},
-		{id: "ORD-012", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "twelfth"},
-		{id: "ORD-013", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "thirteenth"},
-		{id: "ORD-014", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "fourteenth"},
-		{id: "ORD-015", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "fifteenth"},
-		{id: "ORD-016", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "sixteenth"},
-		{id: "ORD-017", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "seventeenth"},
-		{id: "ORD-018", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "eighteenth"},
-		{id: "ORD-019", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "nineteenth"},
-		{id: "ORD-020", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "twentieth"},
-		{id: "ORD-021", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "twenty-first"},
-		{id: "ORD-022", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "thirtieth"},
-		{id: "ORD-023", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "thirty-second"},
-		{id: "ORD-024", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "fortieth"},
-		{id: "ORD-025", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "forty-third"},
-		{id: "ORD-026", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "fiftieth"},
-		{id: "ORD-027", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "sixtieth"},
-		{id: "ORD-028", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "seventieth"},
-		{id: "ORD-029", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "eightieth"},
-		{id: "ORD-030", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "ninetieth"},
-		{id: "ORD-031", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "one hundredth"},
-		{id: "ORD-032", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "nine hundredth"},
-		{id: "ORD-033", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "one thousandth"},
-		{id: "ORD-034", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "twenty thousandth"},
-		{id: "ORD-035", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "three hundred thousandth"},
-		{id: "ORD-036", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "one millionth"},
-		{id: "ORD-037", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "two billionth"},
-		{id: "ORD-038", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "three trillionth"},
-		{id: "KIN-001", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "mother"},
-		{id: "KIN-002", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "father"},
-		{id: "KIN-003", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "parents"},
-		{id: "KIN-004", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "son"},
-		{id: "KIN-005", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "daughter"},
-		{id: "KIN-006", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "child"},
-		{id: "KIN-007", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "children"},
-		{id: "KIN-008", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "brother"},
-		{id: "KIN-009", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "sister"},
-		{id: "KIN-010", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "elder brother"},
-		{id: "KIN-011", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "younger brother"},
-		{id: "KIN-012", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "elder sister"},
-		{id: "KIN-013", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "younger sister"},
-		{id: "KIN-014", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "sibling"},
-		{id: "KIN-015", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "grandmother"},
-		{id: "KIN-016", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "grandfather"},
-		{id: "KIN-017", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "grandparents"},
-		{id: "KIN-018", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "grandson"},
-		{id: "KIN-019", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "granddaughter"},
-		{id: "KIN-020", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "grandchild"},
-		{id: "KIN-021", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "aunt"},
-		{id: "KIN-022", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "uncle"},
-		{id: "KIN-023", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "maternal aunt"},
-		{id: "KIN-024", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "paternal aunt"},
-		{id: "KIN-025", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "maternal uncle"},
-		{id: "KIN-026", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "paternal uncle"},
-		{id: "KIN-027", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "niece"},
-		{id: "KIN-028", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "nephew"}
+		{ prompt_id: "NIB_001", category: "Greetings", text: "Good morning." },
+		{ prompt_id: "NIB_002", category: "Greetings", text: "Good afternoon." },
+		{ prompt_id: "NIB_003", category: "Greetings", text: "Good evening." },
+		{ prompt_id: "NIB_004", category: "Greetings", text: "Welcome home." },
+		{ prompt_id: "NIB_005", category: "Greetings", text: "How are you doing?" },
+		{ prompt_id: "NIB_006", category: "Greetings", text: "I am doing well, thank God." },
+		{ prompt_id: "NIB_007", category: "Greetings", text: "How are the people at home?" },
+		{ prompt_id: "NIB_008", category: "Greetings", text: "How is your work going?" },
+		{ prompt_id: "NIB_009", category: "Greetings", text: "Well done." },
+		{ prompt_id: "NIB_010", category: "Greetings", text: "Thank you very much." },
+		{ prompt_id: "NIB_011", category: "Greetings", text: "Please forgive me." },
+		{ prompt_id: "NIB_012", category: "Greetings", text: "Safe journey." },
+		{ prompt_id: "NIB_013", category: "Greetings", text: "May God bless you." },
+		{ prompt_id: "NIB_014", category: "Greetings", text: "Sleep well until tomorrow." },
+		{ prompt_id: "NIB_015", category: "Greetings", text: "It has been a long time since we saw each other." },
+		{ prompt_id: "NIB_016", category: "Numbers & Time", text: "One, two, three, four, five." },
+		{ prompt_id: "NIB_017", category: "Numbers & Time", text: "Six, seven, eight, nine, ten." },
+		{ prompt_id: "NIB_018", category: "Numbers & Time", text: "Twenty." },
+		{ prompt_id: "NIB_019", category: "Numbers & Time", text: "Fifty." },
+		{ prompt_id: "NIB_020", category: "Numbers & Time", text: "One hundred." },
+		{ prompt_id: "NIB_021", category: "Numbers & Time", text: "One thousand naira." },
+		{ prompt_id: "NIB_022", category: "Numbers & Time", text: "Today." },
+		{ prompt_id: "NIB_023", category: "Numbers & Time", text: "Yesterday." },
+		{ prompt_id: "NIB_024", category: "Numbers & Time", text: "Tomorrow morning." },
+		{ prompt_id: "NIB_025", category: "Numbers & Time", text: "In the afternoon when the sun is hot." },
+		{ prompt_id: "NIB_026", category: "Numbers & Time", text: "At night." },
+		{ prompt_id: "NIB_027", category: "Numbers & Time", text: "What time is it?" },
+		{ prompt_id: "NIB_028", category: "Numbers & Time", text: "Market day is tomorrow." },
+		{ prompt_id: "NIB_029", category: "Numbers & Time", text: "Give me just a little bit." },
+		{ prompt_id: "NIB_030", category: "Numbers & Time", text: "They are very many." },
+		{ prompt_id: "NIB_031", category: "Family & Community", text: "My father." },
+		{ prompt_id: "NIB_032", category: "Family & Community", text: "My mother." },
+		{ prompt_id: "NIB_033", category: "Family & Community", text: "My child." },
+		{ prompt_id: "NIB_034", category: "Family & Community", text: "My older sibling." },
+		{ prompt_id: "NIB_035", category: "Family & Community", text: "My younger sibling." },
+		{ prompt_id: "NIB_036", category: "Family & Community", text: "Husband and wife." },
+		{ prompt_id: "NIB_037", category: "Family & Community", text: "The elders of the village." },
+		{ prompt_id: "NIB_038", category: "Family & Community", text: "The village king / traditional ruler." },
+		{ prompt_id: "NIB_039", category: "Family & Community", text: "What is your name?" },
+		{ prompt_id: "NIB_040", category: "Family & Community", text: "Which village are you from?" },
+		{ prompt_id: "NIB_041", category: "Family & Community", text: "I am from Imiegba." },
+		{ prompt_id: "NIB_042", category: "Family & Community", text: "I am from prompt_iddo." },
+		{ prompt_id: "NIB_043", category: "Family & Community", text: "I am from Okpekpe." },
+		{ prompt_id: "NIB_044", category: "Family & Community", text: "We are all one family." },
+		{ prompt_id: "NIB_045", category: "Family & Community", text: "Respect your elders." },
+		{ prompt_id: "NIB_046", category: "Food & Cooking", text: "Drinking water." },
+		{ prompt_id: "NIB_047", category: "Food & Cooking", text: "I am hungry." },
+		{ prompt_id: "NIB_048", category: "Food & Cooking", text: "I am thirsty, please give me water." },
+		{ prompt_id: "NIB_049", category: "Food & Cooking", text: "Come and eat food." },
+		{ prompt_id: "NIB_050", category: "Food & Cooking", text: "Pounded yam and soup." },
+		{ prompt_id: "NIB_051", category: "Food & Cooking", text: "Garri and groundnut." },
+		{ prompt_id: "NIB_052", category: "Food & Cooking", text: "Palm oil." },
+		{ prompt_id: "NIB_053", category: "Food & Cooking", text: "Salt and pepper." },
+		{ prompt_id: "NIB_054", category: "Food & Cooking", text: "Meat and fish." },
+		{ prompt_id: "NIB_055", category: "Food & Cooking", text: "Roasted corn and pear." },
+		{ prompt_id: "NIB_056", category: "Food & Cooking", text: "Palm wine." },
+		{ prompt_id: "NIB_057", category: "Food & Cooking", text: "Kola nut." },
+		{ prompt_id: "NIB_058", category: "Food & Cooking", text: "The food is very sweet and delicious." },
+		{ prompt_id: "NIB_059", category: "Food & Cooking", text: "She is cooking in the kitchen." },
+		{ prompt_id: "NIB_060", category: "Food & Cooking", text: "Fetch firewood to make a fire." },
+		{ prompt_id: "NIB_061", category: "Farming & Nature", text: "I am going to the farm." },
+		{ prompt_id: "NIB_062", category: "Farming & Nature", text: "Yam, cassava, and cocoyam." },
+		{ prompt_id: "NIB_063", category: "Farming & Nature", text: "Maize and beans." },
+		{ prompt_id: "NIB_064", category: "Farming & Nature", text: "Cutlass and hoe." },
+		{ prompt_id: "NIB_065", category: "Farming & Nature", text: "The rain is falling heavily." },
+		{ prompt_id: "NIB_066", category: "Farming & Nature", text: "The sun is shining brightly." },
+		{ prompt_id: "NIB_067", category: "Farming & Nature", text: "Harmattan wind and dust." },
+		{ prompt_id: "NIB_068", category: "Farming & Nature", text: "Hills and rocks." },
+		{ prompt_id: "NIB_069", category: "Farming & Nature", text: "Stream and river." },
+		{ prompt_id: "NIB_070", category: "Farming & Nature", text: "Forest and trees." },
+		{ prompt_id: "NIB_071", category: "Farming & Nature", text: "Goat, chicken, and dog." },
+		{ prompt_id: "NIB_072", category: "Farming & Nature", text: "It is time to plant the seeds." },
+		{ prompt_id: "NIB_073", category: "Farming & Nature", text: "We are harvesting crops today." },
+		{ prompt_id: "NIB_074", category: "Farming & Nature", text: "The road to the farm is muddy." },
+		{ prompt_id: "NIB_075", category: "Farming & Nature", text: "Be careful of snakes in the bush." },
+		{ prompt_id: "NIB_076", category: "Market & Travel", text: "I am going to the market." },
+		{ prompt_id: "NIB_077", category: "Market & Travel", text: "How much does this cost?" },
+		{ prompt_id: "NIB_078", category: "Market & Travel", text: "It is too expensive, please reduce the price." },
+		{ prompt_id: "NIB_079", category: "Market & Travel", text: "I want to buy tomatoes and onions." },
+		{ prompt_id: "NIB_080", category: "Market & Travel", text: "Give me my change." },
+		{ prompt_id: "NIB_081", category: "Market & Travel", text: "I do not have money right now." },
+		{ prompt_id: "NIB_082", category: "Market & Travel", text: "Where are you going?" },
+		{ prompt_id: "NIB_083", category: "Market & Travel", text: "I am going to Auchi." },
+		{ prompt_id: "NIB_084", category: "Market & Travel", text: "Turn left at the junction." },
+		{ prompt_id: "NIB_085", category: "Market & Travel", text: "Go straight ahead." },
+		{ prompt_id: "NIB_086", category: "Market & Travel", text: "It is very far from here." },
+		{ prompt_id: "NIB_087", category: "Market & Travel", text: "It is close by." },
+		{ prompt_id: "NIB_088", category: "Market & Travel", text: "Wait for me at the roadsprompt_ide." },
+		{ prompt_id: "NIB_089", category: "Market & Travel", text: "The motorcycle is coming." },
+		{ prompt_id: "NIB_090", category: "Market & Travel", text: "Enter the house and sit down." },
+		{ prompt_id: "NIB_091", category: "Health & Daily Life", text: "Head, eyes, ears, and mouth." },
+		{ prompt_id: "NIB_092", category: "Health & Daily Life", text: "Hands and legs." },
+		{ prompt_id: "NIB_093", category: "Health & Daily Life", text: "My head is aching." },
+		{ prompt_id: "NIB_094", category: "Health & Daily Life", text: "My stomach hurts." },
+		{ prompt_id: "NIB_095", category: "Health & Daily Life", text: "I am feeling sick." },
+		{ prompt_id: "NIB_096", category: "Health & Daily Life", text: "I am going to the hospital." },
+		{ prompt_id: "NIB_097", category: "Health & Daily Life", text: "Take your medicine." },
+		{ prompt_id: "NIB_098", category: "Health & Daily Life", text: "I am tired, I need to rest." },
+		{ prompt_id: "NIB_099", category: "Health & Daily Life", text: "Wash your hands before eating." },
+		{ prompt_id: "NIB_100", category: "Health & Daily Life", text: "Sweep the compound." },
+		{ prompt_id: "NIB_101", category: "Health & Daily Life", text: "Close the door." },
+		{ prompt_id: "NIB_102", category: "Health & Daily Life", text: "Open the window." },
+		{ prompt_id: "NIB_103", category: "Health & Daily Life", text: "Speak slowly so I can understand." },
+		{ prompt_id: "NIB_104", category: "Health & Daily Life", text: "I do not understand what you saprompt_id." },
+		{ prompt_id: "NIB_105", category: "Health & Daily Life", text: "Yes, that is true." },
+		{ prompt_id: "NIB_106", category: "Health & Daily Life", text: "No, it is not like that." },
+		{ prompt_id: "NIB_107", category: "Health & Daily Life", text: "I love speaking our language." },
+		{ prompt_id: "NIB_108", category: "Health & Daily Life", text: "Teach the children our mother tongue." },
+		{ prompt_id: "NIB_109", category: "Health & Daily Life", text: "Call me on the phone later." },
+		{ prompt_id: "NIB_110", category: "Health & Daily Life", text: "Thank you for helping me today." },
+		{prompt_id: "NUM-001", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "one"},
+		{prompt_id: "NUM-002", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "two"},
+		{prompt_id: "NUM-003", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "three"},
+		{prompt_id: "NUM-004", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "four"},
+		{prompt_id: "NUM-005", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "five"},
+		{prompt_id: "NUM-006", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "six"},
+		{prompt_id: "NUM-007", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "seven"},
+		{prompt_id: "NUM-008", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "eight"},
+		{prompt_id: "NUM-009", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "nine"},
+		{prompt_id: "NUM-010", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "ten"},
+		{prompt_id: "NUM-011", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "eleven"},
+		{prompt_id: "NUM-012", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "twelve"},
+		{prompt_id: "NUM-013", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "thirteen"},
+		{prompt_id: "NUM-014", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "fourteen"},
+		{prompt_id: "NUM-015", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "fifteen"},
+		{prompt_id: "NUM-016", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "sixteen"},
+		{prompt_id: "NUM-017", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "seventeen"},
+		{prompt_id: "NUM-018", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "eighteen"},
+		{prompt_id: "NUM-019", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "nineteen"},
+		{prompt_id: "NUM-020", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "twenty"},
+		{prompt_id: "NUM-021", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "twenty-one"},
+		{prompt_id: "NUM-022", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "thirty"},
+		{prompt_id: "NUM-023", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "thirty-two"},
+		{prompt_id: "NUM-024", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "forty"},
+		{prompt_id: "NUM-025", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "forty-three"},
+		{prompt_id: "NUM-026", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "fifty"},
+		{prompt_id: "NUM-027", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "sixty"},
+		{prompt_id: "NUM-028", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "seventy"},
+		{prompt_id: "NUM-029", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "eighty"},
+		{prompt_id: "NUM-030", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "word", text: "ninety"},
+		{prompt_id: "NUM-031", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "one hundred"},
+		{prompt_id: "NUM-032", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "nine hundred"},
+		{prompt_id: "NUM-033", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "one thousand"},
+		{prompt_id: "NUM-034", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "twenty thousand"},
+		{prompt_id: "NUM-035", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "three hundred thousand"},
+		{prompt_id: "NUM-036", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "one million"},
+		{prompt_id: "NUM-037", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "two billion"},
+		{prompt_id: "NUM-038", template_id: "TPL-NUM-CARDINAL", category:"Numbers", type: "phrase", text: "three trillion"},
+		{prompt_id: "ORD-001", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "first"},
+		{prompt_id: "ORD-002", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "second"},
+		{prompt_id: "ORD-003", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "third"},
+		{prompt_id: "ORD-004", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "fourth"},
+		{prompt_id: "ORD-005", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "fifth"},
+		{prompt_id: "ORD-006", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "sixth"},
+		{prompt_id: "ORD-007", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "seventh"},
+		{prompt_id: "ORD-008", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "eighth"},
+		{prompt_id: "ORD-009", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "ninth"},
+		{prompt_id: "ORD-010", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "tenth"},
+		{prompt_id: "ORD-011", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "eleventh"},
+		{prompt_id: "ORD-012", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "twelfth"},
+		{prompt_id: "ORD-013", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "thirteenth"},
+		{prompt_id: "ORD-014", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "fourteenth"},
+		{prompt_id: "ORD-015", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "fifteenth"},
+		{prompt_id: "ORD-016", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "sixteenth"},
+		{prompt_id: "ORD-017", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "seventeenth"},
+		{prompt_id: "ORD-018", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "eighteenth"},
+		{prompt_id: "ORD-019", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "nineteenth"},
+		{prompt_id: "ORD-020", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "twentieth"},
+		{prompt_id: "ORD-021", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "twenty-first"},
+		{prompt_id: "ORD-022", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "thirtieth"},
+		{prompt_id: "ORD-023", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "thirty-second"},
+		{prompt_id: "ORD-024", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "fortieth"},
+		{prompt_id: "ORD-025", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "forty-third"},
+		{prompt_id: "ORD-026", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "fiftieth"},
+		{prompt_id: "ORD-027", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "sixtieth"},
+		{prompt_id: "ORD-028", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "seventieth"},
+		{prompt_id: "ORD-029", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "eightieth"},
+		{prompt_id: "ORD-030", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "word", text: "ninetieth"},
+		{prompt_id: "ORD-031", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "one hundredth"},
+		{prompt_id: "ORD-032", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "nine hundredth"},
+		{prompt_id: "ORD-033", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "one thousandth"},
+		{prompt_id: "ORD-034", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "twenty thousandth"},
+		{prompt_id: "ORD-035", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "three hundred thousandth"},
+		{prompt_id: "ORD-036", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "one millionth"},
+		{prompt_id: "ORD-037", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "two billionth"},
+		{prompt_id: "ORD-038", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "three trillionth"},
+		{prompt_id: "KIN-001", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "mother"},
+		{prompt_id: "KIN-002", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "father"},
+		{prompt_id: "KIN-003", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "parents"},
+		{prompt_id: "KIN-004", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "son"},
+		{prompt_id: "KIN-005", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "daughter"},
+		{prompt_id: "KIN-006", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "child"},
+		{prompt_id: "KIN-007", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "children"},
+		{prompt_id: "KIN-008", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "brother"},
+		{prompt_id: "KIN-009", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "sister"},
+		{prompt_id: "KIN-010", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "elder brother"},
+		{prompt_id: "KIN-011", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "younger brother"},
+		{prompt_id: "KIN-012", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "elder sister"},
+		{prompt_id: "KIN-013", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "younger sister"},
+		{prompt_id: "KIN-014", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "sibling"},
+		{prompt_id: "KIN-015", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "grandmother"},
+		{prompt_id: "KIN-016", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "grandfather"},
+		{prompt_id: "KIN-017", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "grandparents"},
+		{prompt_id: "KIN-018", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "grandson"},
+		{prompt_id: "KIN-019", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "granddaughter"},
+		{prompt_id: "KIN-020", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "grandchild"},
+		{prompt_id: "KIN-021", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "aunt"},
+		{prompt_id: "KIN-022", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "uncle"},
+		{prompt_id: "KIN-023", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "maternal aunt"},
+		{prompt_id: "KIN-024", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "paternal aunt"},
+		{prompt_id: "KIN-025", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "maternal uncle"},
+		{prompt_id: "KIN-026", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "paternal uncle"},
+		{prompt_id: "KIN-027", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "niece"},
+		{prompt_id: "KIN-028", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "nephew"}
 	];
+
+
     // Edoid / Etsako Special Characters & Digraphs
     const ORTHO_CHARS = [
       "ẹ", "ọ", "ẹ́", "ẹ̀", "ọ́", "ọ̀",
@@ -1177,12 +1245,17 @@
 
         if (!firebaseReady) return;
 
-        if (targetId === "contributeView") {
-          await syncPromptCoverage();
-        } else if (targetId === "validateView") {
-          await loadPendingSubmissions();
-        } else if (targetId === "exportView") {
-          await refreshExportStats();
+        try {
+          if (targetId === "contributeView") {
+            await syncPromptCoverage();
+          } else if (targetId === "validateView") {
+            await loadPendingSubmissions();
+          } else if (targetId === "exportView") {
+            await refreshExportStats();
+          }
+        } catch (err) {
+          console.error(`Tab sync failed for ${targetId}:`, err);
+          showToast("Could not refresh data from Firestore.");
         }
       });
     });
@@ -1223,7 +1296,7 @@
     async function loadPromptBankAndCoverage() {
       const byId = new Map(STARTER_PROMPTS.map((p) => [p.id, p]));
 
-      if (firebaseReady) {
+      if (firebaseReady && db) {
         try {
           const promptSnap = await getDocs(collection(db, "prompts"));
           promptSnap.forEach((docSnap) => {
@@ -1248,7 +1321,7 @@
     }
 
     async function syncPromptCoverage() {
-      if (!firebaseReady) return;
+      if (!firebaseReady || !db) return;
       const counts = new Map();
       try {
         const all = await fetchAllSubmissions();
@@ -1648,17 +1721,33 @@
     });
 
     async function initApp() {
-      updateProfileUI();
-      if (!getProfile()) {
-        openProfileModal(true);
-      }
-      if (firebaseReady && await checkFirestoreReadAccess()) {
+      try {
+        updateProfileUI();
+        renderPrompt(pickBalancedRandomPrompt());
+
+        if (!getProfile()) {
+          openProfileModal(true);
+        }
+
+        const clientReady = initFirebaseClient();
+        if (!clientReady) return;
+
+        const connected = await checkFirestoreReadAccess();
+        if (!connected) return;
+
         await loadPromptBankAndCoverage();
+        renderPrompt(pickBalancedRandomPrompt());
+      } catch (err) {
+        console.error("Unhandled initApp error:", err);
+        firebaseReady = false;
+        showFirebaseError("Init Error", `App startup failed: ${err?.message || err}`);
+        validateSubmitReady();
       }
-      renderPrompt(pickBalancedRandomPrompt());
     }
 
-    initApp();
+    initApp().catch((err) => {
+      console.error("Fatal startup rejection:", err);
+    });
   </script>
 </body>
 </html>
