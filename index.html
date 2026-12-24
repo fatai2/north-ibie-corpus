@@ -975,7 +975,35 @@
 		{id: "ORD-035", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "three hundred thousandth"},
 		{id: "ORD-036", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "one millionth"},
 		{id: "ORD-037", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "two billionth"},
-		{id: "ORD-038", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "three trillionth"}
+		{id: "ORD-038", template_id: "TPL-NUM-ORDINAL", category:"Numbers", type: "phrase", text: "three trillionth"},
+		{id: "KIN-001", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "mother"},
+		{id: "KIN-002", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "father"},
+		{id: "KIN-003", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "parents"},
+		{id: "KIN-004", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "son"},
+		{id: "KIN-005", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "daughter"},
+		{id: "KIN-006", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "child"},
+		{id: "KIN-007", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "children"},
+		{id: "KIN-008", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "brother"},
+		{id: "KIN-009", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "sister"},
+		{id: "KIN-010", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "elder brother"},
+		{id: "KIN-011", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "younger brother"},
+		{id: "KIN-012", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "elder sister"},
+		{id: "KIN-013", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "younger sister"},
+		{id: "KIN-014", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "sibling"},
+		{id: "KIN-015", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "grandmother"},
+		{id: "KIN-016", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "grandfather"},
+		{id: "KIN-017", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "grandparents"},
+		{id: "KIN-018", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "grandson"},
+		{id: "KIN-019", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "granddaughter"},
+		{id: "KIN-020", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "grandchild"},
+		{id: "KIN-021", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "aunt"},
+		{id: "KIN-022", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "uncle"},
+		{id: "KIN-023", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "maternal aunt"},
+		{id: "KIN-024", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "paternal aunt"},
+		{id: "KIN-025", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "maternal uncle"},
+		{id: "KIN-026", template_id: "TPL-KINSHIP", category: "Family", type: "phrase", text: "paternal uncle"},
+		{id: "KIN-027", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "niece"},
+		{id: "KIN-028", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "nephew"}
 	];
 	  
     // Edoid / Etsako Special Characters & Digraphs
@@ -1610,7 +1638,7 @@
         return;
       }
       const headers = [
-        "prompt_id", "audio_url", "english_text", "north_ibie_text",
+        id: , "audio_url", "english_text", "north_ibie_text",
         "speaker_id", "village", "fluency", "gender", "age_group", "status"
       ];
       const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
