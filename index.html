@@ -77,16 +77,16 @@
       letter-spacing: 0.03em;
     }
 
-    .badge-demo {
-      background: #fef3c7;
-      color: #92400e;
-      border: 1px solid #fcd34d;
-    }
-
     .badge-live {
       background: #dcfce7;
       color: #166534;
       border: 1px solid #86efac;
+    }
+
+    .badge-error {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
     }
 
     .profile-pill {
@@ -141,6 +141,17 @@
       max-width: 720px;
       margin: 1rem auto;
       padding: 0 1rem;
+    }
+
+    .error-banner {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      border-radius: var(--radius);
+      padding: 0.9rem 1rem;
+      margin-bottom: 1rem;
+      font-size: 0.88rem;
     }
 
     .view {
@@ -568,7 +579,7 @@
     <div class="header-top">
       <div class="brand">
         <h1>North Ibie Corpus</h1>
-        <span id="modeBadge" class="badge badge-demo">Local Demo</span>
+        <span id="modeBadge" class="badge badge-live">Connecting...</span>
       </div>
       <button id="openProfileBtn" class="profile-pill" title="Edit Contributor Profile">
         <span>👤</span>
@@ -583,6 +594,8 @@
   </header>
 
   <main>
+    <div id="firebaseErrorBanner" class="error-banner" role="alert"></div>
+
     <!-- VIEW 1: CONTRIBUTE -->
     <section id="contributeView" class="view active">
       <div class="card">
@@ -772,7 +785,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
-      getFirestore, collection, addDoc, getDocs, doc, updateDoc, increment, serverTimestamp
+      getFirestore, collection, query, limit, addDoc, getDocs, doc, updateDoc, increment, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
     import {
       getStorage, ref, uploadBytes, getDownloadURL
@@ -780,9 +793,8 @@
 
     /**
      * =========================================================================
-     * FIREBASE CONFIGURATION
-     * Replace the placeholder values below with your Firebase Web App config.
-     * As long as apiKey starts with "YOUR_", the app runs in Local Demo Mode.
+     * FIREBASE CONFIGURATION (REQUIRED)
+     * Replace every field below with your Firebase Web App config.
      * =========================================================================
      */
 	const firebaseConfig = {
@@ -805,7 +817,7 @@
       const badge = document.getElementById("modeBadge");
       badge.textContent = "Live Firebase";
       badge.className = "badge badge-live";
-    }
+    };
 
     /**
      * =========================================================================
@@ -1028,7 +1040,6 @@
 		{id: "KIN-027", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "niece"},
 		{id: "KIN-028", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "nephew"}
 	];
-
     // Edoid / Etsako Special Characters & Digraphs
     const ORTHO_CHARS = [
       "ẹ", "ọ", "ẹ́", "ẹ̀", "ọ́", "ọ̀",
@@ -1036,13 +1047,11 @@
       "ń", "ǹ", "gb", "kp", "gh", "kh", "vb", "rh"
     ];
 
-    // Storage Keys for Local Demo & Profile Persistence
     const PROFILE_KEY = "north_ibie_profile_v1";
-    const DEMO_DB_KEY = "north_ibie_demo_submissions_v1";
 
     // Application State
     let promptBank = [...STARTER_PROMPTS];
-    let promptSubmissionCounts = new Map(); // prompt_id -> count of non-rejected submissions
+    let promptSubmissionCounts = new Map();
     let currentPrompt = null;
 
     let mediaRecorder = null;
@@ -1056,13 +1065,26 @@
     let pendingQueue = [];
     let currentValItem = null;
 
-    // Toast Helper
     function showToast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(el._t);
       el._t = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    function requireFirebase() {
+      if (!firebaseReady || !db || !storage) {
+        if (!errorBanner.textContent) {
+          showFirebaseError(
+            "Config Error",
+            "Live Firebase is not ready. Update firebaseConfig in index.html and verify Firestore/Storage rules."
+          );
+        }
+        showToast("Live Firebase is not configured.");
+        return false;
+      }
+      return true;
     }
 
     /**
@@ -1142,88 +1164,7 @@
 
     /**
      * =========================================================================
-     * 2. DEMO DATA SEEDING (FOR ZERO-CONFIG TESTING)
-     * =========================================================================
-     */
-    function createSilentWavDataUrl() {
-      // Generates a tiny valid 1-second silent WAV audio URI so HTML5 <audio> plays in Demo Mode
-      const sampleRate = 8000;
-      const numSamples = sampleRate * 1;
-      const buffer = new ArrayBuffer(44 + numSamples);
-      const view = new DataView(buffer);
-      const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
-      writeStr(0, "RIFF");
-      view.setUint32(4, 36 + numSamples, true);
-      writeStr(8, "WAVE");
-      writeStr(12, "fmt ");
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, 1, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate, true);
-      view.setUint16(32, 1, true);
-      view.setUint16(34, 8, true);
-      writeStr(36, "data");
-      view.setUint32(40, numSamples, true);
-      for (let i = 0; i < numSamples; i++) view.setUint8(44 + i, 128);
-      let binary = "";
-      const bytes = new Uint8Array(buffer);
-      for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
-      return "data:audio/wav;base64," + btoa(binary);
-    }
-
-    function getDemoRecords() {
-      const raw = localStorage.getItem(DEMO_DB_KEY);
-      if (raw) return JSON.parse(raw);
-
-      const sampleAudio = createSilentWavDataUrl();
-      const seed = [
-        {
-          id: "demo-101",
-          prompt_id: "NIB-001",
-          template_id: null,
-          english_text: "Good morning, did you wake up well?",
-          north_ibie_text: "Ọ́bọ̀khì, ụ̀ rọ́mhọ̀?",
-          audio_url: sampleAudio,
-          speaker_id: "SPK-DEMO01",
-          village: "Imiegba",
-          fluency: "Native Speaker",
-          age_group: "45-59",
-          gender: "Female",
-          status: "pending",
-          upvotes: 1,
-          downvotes: 0,
-          created_at: new Date().toISOString()
-        },
-        {
-          id: "demo-102",
-          prompt_id: "NIB-013",
-          template_id: null,
-          english_text: "I want to buy palm oil, pepper, and fresh fish.",
-          north_ibie_text: "Ì gwẹ̀ nà dẹ́ èvbi, ìsìẹ̀, vbẹ̀ ẹ́shẹ̀ ọ́gbọ̀n.",
-          audio_url: sampleAudio,
-          speaker_id: "SPK-DEMO02",
-          village: "Okpekpe",
-          fluency: "Native Speaker",
-          age_group: "30-44",
-          gender: "Male",
-          status: "verified",
-          upvotes: 2,
-          downvotes: 0,
-          created_at: new Date().toISOString()
-        }
-      ];
-      localStorage.setItem(DEMO_DB_KEY, JSON.stringify(seed));
-      return seed;
-    }
-
-    function saveDemoRecords(records) {
-      localStorage.setItem(DEMO_DB_KEY, JSON.stringify(records));
-    }
-
-    /**
-     * =========================================================================
-     * 3. NAVIGATION TABS
+     * 2. NAVIGATION TABS
      * =========================================================================
      */
     document.querySelectorAll("nav.tabs button").forEach((btn) => {
@@ -1233,6 +1174,8 @@
         btn.classList.add("active");
         const targetId = btn.dataset.view;
         document.getElementById(targetId).classList.add("active");
+
+        if (!firebaseReady) return;
 
         if (targetId === "contributeView") {
           await syncPromptCoverage();
@@ -1246,7 +1189,7 @@
 
     /**
      * =========================================================================
-     * 4. ORTHOGRAPHY BAR & CURSOR INSERTION
+     * 3. ORTHOGRAPHY BAR & CURSOR INSERTION
      * =========================================================================
      */
     const orthoBar = document.getElementById("orthoBar");
@@ -1274,13 +1217,13 @@
 
     /**
      * =========================================================================
-     * 5. CONTRIBUTE MODE: BALANCED RANDOM SELECTION & MEDIARECORDER AUDIO
+     * 4. CONTRIBUTE MODE: BALANCED RANDOM SELECTION & MEDIARECORDER AUDIO
      * =========================================================================
      */
     async function loadPromptBankAndCoverage() {
       const byId = new Map(STARTER_PROMPTS.map((p) => [p.id, p]));
 
-      if (!isDemoMode) {
+      if (firebaseReady) {
         try {
           const promptSnap = await getDocs(collection(db, "prompts"));
           promptSnap.forEach((docSnap) => {
@@ -1296,7 +1239,7 @@
             }
           });
         } catch (err) {
-          console.warn("Could not fetch remote prompts collection, using starter prompts:", err);
+          console.warn("Could not load Firestore prompts collection:", err);
         }
       }
 
@@ -1305,6 +1248,7 @@
     }
 
     async function syncPromptCoverage() {
+      if (!firebaseReady) return;
       const counts = new Map();
       try {
         const all = await fetchAllSubmissions();
@@ -1322,20 +1266,17 @@
       if (promptBank.length === 0) return STARTER_PROMPTS[0];
       if (promptBank.length === 1) return promptBank[0];
 
-      // Avoid repeating the immediately preceding prompt when alternatives exist
       const candidates = excludePromptId
         ? promptBank.filter((p) => p.id !== excludePromptId)
         : promptBank;
       const pool = candidates.length > 0 ? candidates : promptBank;
 
-      // Find the minimum submission count across candidate prompts
       let minCount = Infinity;
       for (const p of pool) {
         const c = promptSubmissionCounts.get(p.id) || 0;
         if (c < minCount) minCount = c;
       }
 
-      // Filter down to prompts tied for the fewest submissions, then pick randomly
       const lowestBucket = pool.filter((p) => (promptSubmissionCounts.get(p.id) || 0) === minCount);
       return lowestBucket[Math.floor(Math.random() * lowestBucket.length)];
     }
@@ -1381,7 +1322,7 @@
     function validateSubmitReady() {
       const hasText = ibieInput.value.trim().length > 0;
       const hasValidAudio = recordedBlob !== null && recordedDurationSec >= 0.8;
-      document.getElementById("btnSubmitContribution").disabled = !(hasText && hasValidAudio);
+      document.getElementById("btnSubmitContribution").disabled = !(firebaseReady && hasText && hasValidAudio);
     }
 
     document.getElementById("btnRecord").addEventListener("click", async () => {
@@ -1390,7 +1331,6 @@
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         audioChunks = [];
-        // Prefer webm/opus when available, fall back to browser default (e.g. iOS Safari mp4)
         const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
           ? "audio/webm;codecs=opus"
           : (MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "");
@@ -1457,8 +1397,7 @@
     });
 
     document.getElementById("btnListen").addEventListener("click", () => {
-      const audioEl = document.getElementById("audioPreview");
-      audioEl.play();
+      document.getElementById("audioPreview").play();
     });
 
     document.getElementById("btnRerecord").addEventListener("click", resetRecorderState);
@@ -1467,16 +1406,8 @@
       advanceToNextBalancedPrompt();
     });
 
-    // Helper: Convert Blob to DataURL for Local Demo Mode persistence
-    function blobToDataURL(blob) {
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result);
-        reader.readAsDataURL(blob);
-      });
-    }
-
     document.getElementById("btnSubmitContribution").addEventListener("click", async () => {
+      if (!requireFirebase()) return;
       const profile = ensureProfile();
       if (!profile || !recordedBlob || !currentPrompt) return;
 
@@ -1485,68 +1416,39 @@
       btn.textContent = "Uploading...";
 
       const prompt = currentPrompt;
-      // Normalize Unicode to NFC so combining diacritics don't fragment ASR/MT tokenizers
       const cleanIbieText = ibieInput.value.trim().normalize("NFC");
       const timestamp = Date.now();
       const storagePath = `north_ibie/${prompt.id}_${profile.speaker_id}_${timestamp}.webm`;
 
       try {
-        if (isDemoMode) {
-          const dataUrl = await blobToDataURL(recordedBlob);
-          const records = getDemoRecords();
-          records.push({
-            id: `demo-${timestamp}`,
-            prompt_id: prompt.id,
-            template_id: prompt.template_id || null,
-            english_text: prompt.en,
-            north_ibie_text: cleanIbieText,
-            audio_url: dataUrl,
-            storage_path: storagePath,
-            speaker_id: profile.speaker_id,
-            village: profile.village,
-            fluency: profile.fluency,
-            age_group: profile.age_group,
-            gender: profile.gender,
-            status: "pending",
-            upvotes: 0,
-            downvotes: 0,
-            created_at: new Date().toISOString()
-          });
-          saveDemoRecords(records);
-        } else {
-          // 1. Upload Audio to Firebase Storage
-          const audioRef = ref(storage, storagePath);
-          await uploadBytes(audioRef, recordedBlob, { contentType: recordedBlob.type || "audio/webm" });
-          const downloadUrl = await getDownloadURL(audioRef);
+        const audioRef = ref(storage, storagePath);
+        await uploadBytes(audioRef, recordedBlob, { contentType: recordedBlob.type || "audio/webm" });
+        const downloadUrl = await getDownloadURL(audioRef);
 
-          // 2. Save Paired Metadata to Firestore
-          await addDoc(collection(db, "submissions"), {
-            prompt_id: prompt.id,
-            template_id: prompt.template_id || null,
-            english_text: prompt.en,
-            north_ibie_text: cleanIbieText,
-            audio_url: downloadUrl,
-            storage_path: storagePath,
-            speaker_id: profile.speaker_id,
-            village: profile.village,
-            fluency: profile.fluency,
-            age_group: profile.age_group,
-            gender: profile.gender,
-            status: "pending",
-            upvotes: 0,
-            downvotes: 0,
-            created_at: serverTimestamp()
-          });
-        }
+        await addDoc(collection(db, "submissions"), {
+          prompt_id: prompt.id,
+          template_id: prompt.template_id || null,
+          english_text: prompt.en,
+          north_ibie_text: cleanIbieText,
+          audio_url: downloadUrl,
+          storage_path: storagePath,
+          speaker_id: profile.speaker_id,
+          village: profile.village,
+          fluency: profile.fluency,
+          age_group: profile.age_group,
+          gender: profile.gender,
+          status: "pending",
+          upvotes: 0,
+          downvotes: 0,
+          created_at: serverTimestamp()
+        });
 
-        // Immediately increment local count so the next pick favors under-recorded prompts
         promptSubmissionCounts.set(prompt.id, (promptSubmissionCounts.get(prompt.id) || 0) + 1);
-
         showToast("✅ Contribution submitted! Moving to next prompt.");
         advanceToNextBalancedPrompt();
       } catch (err) {
         console.error(err);
-        showToast("❌ Submission failed. Check connection or Firebase rules.");
+        showToast("❌ Submission failed. Check Firestore & Storage rules.");
       } finally {
         btn.textContent = "Submit Translation & Audio";
         validateSubmitReady();
@@ -1555,18 +1457,17 @@
 
     /**
      * =========================================================================
-     * 6. VALIDATE MODE (PEER REVIEW)
+     * 5. VALIDATE MODE (PEER REVIEW)
      * =========================================================================
      */
     async function fetchAllSubmissions() {
-      if (isDemoMode) {
-        return getDemoRecords();
-      }
+      if (!requireFirebase()) return [];
       const snap = await getDocs(collection(db, "submissions"));
       return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     }
 
     async function loadPendingSubmissions() {
+      if (!firebaseReady) return;
       const profile = getProfile();
       const mySpeakerId = profile ? profile.speaker_id : "";
 
@@ -1578,7 +1479,6 @@
     }
 
     function renderNextValidationItem() {
-      // Clear reject checkboxes
       document.querySelectorAll("#rejectCheckboxes input").forEach((cb) => (cb.checked = false));
 
       if (pendingQueue.length === 0) {
@@ -1610,7 +1510,7 @@
     }
 
     async function handleVote(isApprove) {
-      if (!ensureProfile() || !currentValItem) return;
+      if (!requireFirebase() || !ensureProfile() || !currentValItem) return;
 
       const newUpvotes = (currentValItem.upvotes || 0) + (isApprove ? 1 : 0);
       const newDownvotes = (currentValItem.downvotes || 0) + (isApprove ? 0 : 1);
@@ -1621,28 +1521,16 @@
       const reasons = Array.from(document.querySelectorAll("#rejectCheckboxes input:checked")).map((c) => c.value);
 
       try {
-        if (isDemoMode) {
-          const records = getDemoRecords();
-          const idx = records.findIndex((r) => r.id === currentValItem.id);
-          if (idx !== -1) {
-            records[idx].upvotes = newUpvotes;
-            records[idx].downvotes = newDownvotes;
-            records[idx].status = newStatus;
-            if (reasons.length) records[idx].reject_reasons = reasons;
-            saveDemoRecords(records);
-          }
-        } else {
-          const docRef = doc(db, "submissions", currentValItem.id);
-          const updatePayload = {
-            upvotes: increment(isApprove ? 1 : 0),
-            downvotes: increment(isApprove ? 0 : 1),
-            status: newStatus
-          };
-          if (!isApprove && reasons.length > 0) {
-            updatePayload.last_reject_reasons = reasons;
-          }
-          await updateDoc(docRef, updatePayload);
+        const docRef = doc(db, "submissions", currentValItem.id);
+        const updatePayload = {
+          upvotes: increment(isApprove ? 1 : 0),
+          downvotes: increment(isApprove ? 0 : 1),
+          status: newStatus
+        };
+        if (!isApprove && reasons.length > 0) {
+          updatePayload.last_reject_reasons = reasons;
         }
+        await updateDoc(docRef, updatePayload);
 
         if (newStatus === "rejected") {
           await syncPromptCoverage();
@@ -1678,10 +1566,11 @@
 
     /**
      * =========================================================================
-     * 7. EXPORT DATA MODE (ML-READY JSON & CSV)
+     * 6. EXPORT DATA MODE (ML-READY JSON & CSV)
      * =========================================================================
      */
     async function refreshExportStats() {
+      if (!firebaseReady) return;
       const all = await fetchAllSubmissions();
       const verified = all.filter((r) => r.status === "verified").length;
       const pending = all.filter((r) => r.status === "pending").length;
@@ -1700,7 +1589,6 @@
         ? all.filter((r) => r.status === "verified")
         : all.filter((r) => r.status !== "rejected");
 
-      // Clean ML schema aligned with Hugging Face / Whisper / SeamlessM4T
       return filtered.map((r) => ({
         prompt_id: r.prompt_id || "",
         template_id: r.template_id || null,
@@ -1754,19 +1642,19 @@
         headers.join(","),
         ...rows.map((row) => headers.map((h) => escapeCsv(row[h])).join(","))
       ];
-      // Prepend UTF-8 BOM (\uFEFF) so Excel renders Etsako diacritics (ẹ́, ọ̀) properly
       const dateStr = new Date().toISOString().slice(0, 10);
       triggerDownload("\uFEFF" + csvLines.join("\n"), `north_ibie_corpus_${dateStr}.csv`, "text/csv;charset=utf-8;");
       showToast(`Exported ${rows.length} records as CSV.`);
     });
 
-    // Boot Application
     async function initApp() {
       updateProfileUI();
       if (!getProfile()) {
         openProfileModal(true);
       }
-      await loadPromptBankAndCoverage();
+      if (firebaseReady && await checkFirestoreReadAccess()) {
+        await loadPromptBankAndCoverage();
+      }
       renderPrompt(pickBalancedRandomPrompt());
     }
 
