@@ -1,10 +1,19 @@
 import fs from "node:fs";
+import path from "node:path";
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
-const serviceAccount = JSON.parse(
-  fs.readFileSync("./north-ibie-corpus-firebase-adminsdk-fbsvc-0347dda76f.json", "utf8")
-);
+const SERVICE_ACCOUNT_PATH = process.env.GOOGLE_APPLICATION_CREDENTIALS || "./north-ibie-corpus-firebase-adminsdk-fbsvc-0347dda76f.json";
+
+function loadServiceAccount(filePath) {
+  const resolved = path.resolve(filePath);
+  if (!fs.existsSync(resolved)) {
+    throw new Error(`Service account file not found at: ${resolved}`);
+  }
+  return JSON.parse(fs.readFileSync(resolved, "utf8"));
+}
+
+const serviceAccount = loadServiceAccount(SERVICE_ACCOUNT_PATH);
 
 initializeApp({
   credential: cert(serviceAccount)
@@ -230,50 +239,103 @@ const starterPrompts = [
 	{prompt_id: "KIN-028", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "nephew"}
 ];
 
-// 2. Optional JSONL files (strip trailing commas per line if you pasted comma-separated lines)
+// 2. Optional JSONL loader (handles UTF-8 BOM, blank lines, and trailing commas per line)
 function loadJsonl(filePath) {
-  if (!fs.existsSync(filePath)) return [];
-  return fs
-    .readFileSync(filePath, "utf8")
-    .split(/\r?\n/)
-    .map((line) => line.trim().replace(/,$/, ""))
-    .filter(Boolean)
-    .map((line) => JSON.parse(line));
+  const resolved = path.resolve(filePath);
+  if (!fs.existsSync(resolved)) return [];
+
+  const raw = fs.readFileSync(resolved, "utf8").replace(/^\uFEFF/, "");
+  const lines = raw.split(/\r?\n/);
+  const items = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const cleaned = lines[i].trim().replace(/,\s*$/, "");
+    if (!cleaned) continue;
+    try {
+      items.push(JSON.parse(cleaned));
+    } catch (err) {
+      throw new Error(`Invalid JSON in ${filePath} at line ${i + 1}: ${err.message}`);
+    }
+  }
+  return items;
 }
 
-const allPrompts = [
-  ...starterPrompts
+function normalizePrompt(raw, index) {
+  const id = String(raw?.prompt_id || raw?.id || "").trim();
+  const en = String(raw?.en || "").trim();
+
+  if (!id) {
+    throw new Error(`Prompt at index ${index} is missing prompt_id/id.`);
+  }
+  if (!en) {
+    throw new Error(`Prompt ${id} is missing English text (en).`);
+  }
+
+  return {
+    prompt_id: id,
+    template_id: raw.template_id ?? null,
+    category: String(raw.category || "Community").trim(),
+    type: String(raw.type || "sentence").trim(),
+    en: en.normalize("NFC"),
+    active: raw.active !== false
+  };
+}
+
+function deduplicatePrompts(records) {
+  const byId = new Map();
+  for (let i = 0; i < records.length; i++) {
+    const doc = normalizePrompt(records[i], i);
+    byId.set(doc.prompt_id, doc);
+  }
+  return Array.from(byId.values());
+}
+
+const rawPrompts = [
+  ...starterPrompts,
+  ...loadJsonl("./numbers_cardinal.jsonl"),
+  ...loadJsonl("./numbers_ordinal.jsonl"),
+  ...loadJsonl("./kinship.jsonl")
 ];
 
+const allPrompts = deduplicatePrompts(rawPrompts);
+
 async function seed() {
-  const chunkSize = 400; // Firestore batch limit is 500 writes
+  if (allPrompts.length === 0) {
+    console.log("No prompts to seed.");
+    return;
+  }
+
+  const chunkSize = 400; // Stay safely under Firestore's 500-write batch limit
+  let committed = 0;
+
   for (let i = 0; i < allPrompts.length; i += chunkSize) {
     const batch = db.batch();
     const slice = allPrompts.slice(i, i + chunkSize);
 
     for (const p of slice) {
-      const id = p.prompt_id || p.id;
-      const ref = db.collection("prompts").doc(id);
+      const ref = db.collection("prompts").doc(p.prompt_id);
       batch.set(
         ref,
         {
-          prompt_id: id,
-          template_id: p.template_id ?? null,
-          category: p.category || "Community",
-          type: p.type || "sentence",
-          en: String(p.en).trim(),
-          active: true,
-          updated_at: admin.firestore.FieldValue.serverTimestamp()
+          prompt_id: p.prompt_id,
+          template_id: p.template_id,
+          category: p.category,
+          type: p.type,
+          en: p.en,
+          active: p.active,
+          updated_at: FieldValue.serverTimestamp()
         },
         { merge: true }
       );
     }
+
     await batch.commit();
-    console.log(`Committed ${Math.min(i + chunkSize, allPrompts.length)} / ${allPrompts.length}`);
+    committed += slice.length;
+    console.log(`Committed ${committed} / ${allPrompts.length}`);
   }
 }
 
 seed().catch((err) => {
-  console.error(err);
+  console.error("Seed failed:", err);
   process.exit(1);
 });
