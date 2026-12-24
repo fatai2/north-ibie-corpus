@@ -77,16 +77,16 @@
       letter-spacing: 0.03em;
     }
 
-    .badge-demo {
-      background: #fef3c7;
-      color: #92400e;
-      border: 1px solid #fcd34d;
-    }
-
     .badge-live {
       background: #dcfce7;
       color: #166534;
       border: 1px solid #86efac;
+    }
+
+    .badge-error {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
     }
 
     .profile-pill {
@@ -141,6 +141,17 @@
       max-width: 720px;
       margin: 1rem auto;
       padding: 0 1rem;
+    }
+
+    .error-banner {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      border-radius: var(--radius);
+      padding: 0.9rem 1rem;
+      margin-bottom: 1rem;
+      font-size: 0.88rem;
     }
 
     .view {
@@ -568,7 +579,7 @@
     <div class="header-top">
       <div class="brand">
         <h1>North Ibie Corpus</h1>
-        <span id="modeBadge" class="badge badge-demo">Local Demo</span>
+        <span id="modeBadge" class="badge badge-live">Connecting...</span>
       </div>
       <button id="openProfileBtn" class="profile-pill" title="Edit Contributor Profile">
         <span>👤</span>
@@ -583,6 +594,8 @@
   </header>
 
   <main>
+    <div id="firebaseErrorBanner" class="error-banner" role="alert"></div>
+
     <!-- VIEW 1: CONTRIBUTE -->
     <section id="contributeView" class="view active">
       <div class="card">
@@ -769,7 +782,7 @@
   <div id="toast"></div>
 
   <!-- APPLICATION LOGIC (ES MODULES + FIREBASE CDN) -->
-  <!-- APPLICATION LOGIC (ES MODULES + FIREBASE CDN) -->
+<!-- APPLICATION LOGIC (ES MODULES + FIREBASE CDN) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
@@ -1748,6 +1761,6 @@
     initApp().catch((err) => {
       console.error("Fatal startup rejection:", err);
     });
-  </script>
+  </script>  
 </body>
 </html>
