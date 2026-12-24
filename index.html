@@ -786,37 +786,149 @@
 
     /**
      * =========================================================================
-     * 25 CURATED STARTER PROMPTS (DOMAINS FOR LOW-RESOURCE ASR/MT)
+     * 110 CURATED STARTER PROMPTS (DOMAINS FOR LOW-RESOURCE ASR/MT)
      * =========================================================================
      */
     const STARTER_PROMPTS = [
-      { id: "NIB-001", category: "Greetings", en: "Good morning, did you wake up well?" },
-      { id: "NIB-002", category: "Greetings", en: "Welcome home, how was your journey?" },
-      { id: "NIB-003", category: "Greetings", en: "Thank you very much for helping me today." },
-      { id: "NIB-004", category: "Greetings", en: "Please greet everyone in your house for me." },
-      { id: "NIB-005", category: "Family", en: "My father and mother went to the farm early." },
-      { id: "NIB-006", category: "Family", en: "The children are playing outside in the compound." },
-      { id: "NIB-007", category: "Family", en: "My elder brother lives in Auchi." },
-      { id: "NIB-008", category: "Family", en: "Our elders always give wise advice." },
-      { id: "NIB-009", category: "Numbers", en: "One, two, three, four, five." },
-      { id: "NIB-010", category: "Numbers", en: "Give me ten tubers of yam and twenty oranges." },
-      { id: "NIB-011", category: "Numbers", en: "There are seven days in a week." },
-      { id: "NIB-012", category: "Market & Food", en: "How much does this bowl of garri cost?" },
-      { id: "NIB-013", category: "Market & Food", en: "I want to buy palm oil, pepper, and fresh fish." },
-      { id: "NIB-014", category: "Market & Food", en: "The pounded yam and egusi soup are very delicious." },
-      { id: "NIB-015", category: "Market & Food", en: "Please reduce the price for me a little." },
-      { id: "NIB-016", category: "Market & Food", en: "Bring clean drinking water for our guest." },
-      { id: "NIB-017", category: "Agriculture", en: "The rain has started, so it is time to plant cassava." },
-      { id: "NIB-018", category: "Agriculture", en: "We harvested maize and groundnuts yesterday." },
-      { id: "NIB-019", category: "Agriculture", en: "The sun is very hot in the afternoon." },
-      { id: "NIB-020", category: "Agriculture", en: "Take the cutlass and hoe to clear the bush." },
-      { id: "NIB-021", category: "Everyday Verbs", en: "I am going to the market now." },
-      { id: "NIB-022", category: "Everyday Verbs", en: "Come here and sit down beside me." },
-      { id: "NIB-023", category: "Everyday Verbs", en: "She is speaking the North Ibie language clearly." },
-      { id: "NIB-024", category: "Everyday Verbs", en: "Do not forget to close the door at night." },
-      { id: "NIB-025", category: "Everyday Verbs", en: "We will meet again tomorrow morning." }
-    ];
+  		// ==========================================
+ 		// 1. GREETINGS & SOCIAL ETIQUETTE (15)
+  		// ==========================================
+		{ id: "NIB_001", category: "Greetings", text: "Good morning." },
+		{ id: "NIB_002", category: "Greetings", text: "Good afternoon." },
+		{ id: "NIB_003", category: "Greetings", text: "Good evening." },
+		{ id: "NIB_004", category: "Greetings", text: "Welcome home." },
+		{ id: "NIB_005", category: "Greetings", text: "How are you doing?" },
+		{ id: "NIB_006", category: "Greetings", text: "I am doing well, thank God." },
+		{ id: "NIB_007", category: "Greetings", text: "How are the people at home?" },
+		{ id: "NIB_008", category: "Greetings", text: "How is your work going?" },
+		{ id: "NIB_009", category: "Greetings", text: "Well done." },
+		{ id: "NIB_010", category: "Greetings", text: "Thank you very much." },
+		{ id: "NIB_011", category: "Greetings", text: "Please forgive me." },
+		{ id: "NIB_012", category: "Greetings", text: "Safe journey." },
+		{ id: "NIB_013", category: "Greetings", text: "May God bless you." },
+		{ id: "NIB_014", category: "Greetings", text: "Sleep well until tomorrow." },
+		{ id: "NIB_015", category: "Greetings", text: "It has been a long time since we saw each other." },
 
+		// ==========================================
+		// 2. NUMBERS, TIME & QUANTITIES (15)
+		// ==========================================
+		{ id: "NIB_016", category: "Numbers & Time", text: "One, two, three, four, five." },
+		{ id: "NIB_017", category: "Numbers & Time", text: "Six, seven, eight, nine, ten." },
+		{ id: "NIB_018", category: "Numbers & Time", text: "Twenty." },
+		{ id: "NIB_019", category: "Numbers & Time", text: "Fifty." },
+		{ id: "NIB_020", category: "Numbers & Time", text: "One hundred." },
+		{ id: "NIB_021", category: "Numbers & Time", text: "One thousand naira." },
+		{ id: "NIB_022", category: "Numbers & Time", text: "Today." },
+		{ id: "NIB_023", category: "Numbers & Time", text: "Yesterday." },
+		{ id: "NIB_024", category: "Numbers & Time", text: "Tomorrow morning." },
+		{ id: "NIB_025", category: "Numbers & Time", text: "In the afternoon when the sun is hot." },
+		{ id: "NIB_026", category: "Numbers & Time", text: "At night." },
+		{ id: "NIB_027", category: "Numbers & Time", text: "What time is it?" },
+		{ id: "NIB_028", category: "Numbers & Time", text: "Market day is tomorrow." },
+		{ id: "NIB_029", category: "Numbers & Time", text: "Give me just a little bit." },
+		{ id: "NIB_030", category: "Numbers & Time", text: "They are very many." },
+
+		// ==========================================
+		// 3. FAMILY & COMMUNITY (15)
+		// ==========================================
+		{ id: "NIB_031", category: "Family & Community", text: "My father." },
+		{ id: "NIB_032", category: "Family & Community", text: "My mother." },
+		{ id: "NIB_033", category: "Family & Community", text: "My child." },
+		{ id: "NIB_034", category: "Family & Community", text: "My older sibling." },
+		{ id: "NIB_035", category: "Family & Community", text: "My younger sibling." },
+		{ id: "NIB_036", category: "Family & Community", text: "Husband and wife." },
+		{ id: "NIB_037", category: "Family & Community", text: "The elders of the village." },
+		{ id: "NIB_038", category: "Family & Community", text: "The village king / traditional ruler." },
+		{ id: "NIB_039", category: "Family & Community", text: "What is your name?" },
+		{ id: "NIB_040", category: "Family & Community", text: "Which village are you from?" },
+		{ id: "NIB_041", category: "Family & Community", text: "I am from Imiegba." },
+		{ id: "NIB_042", category: "Family & Community", text: "I am from Iddo." },
+		{ id: "NIB_043", category: "Family & Community", text: "I am from Okpekpe." },
+		{ id: "NIB_044", category: "Family & Community", text: "We are all one family." },
+		{ id: "NIB_045", category: "Family & Community", text: "Respect your elders." },
+
+		// ==========================================
+		// 4. FOOD, COOKING & KITCHEN (15)
+		// ==========================================
+		{ id: "NIB_046", category: "Food & Cooking", text: "Drinking water." },
+		{ id: "NIB_047", category: "Food & Cooking", text: "I am hungry." },
+		{ id: "NIB_048", category: "Food & Cooking", text: "I am thirsty, please give me water." },
+		{ id: "NIB_049", category: "Food & Cooking", text: "Come and eat food." },
+		{ id: "NIB_050", category: "Food & Cooking", text: "Pounded yam and soup." },
+		{ id: "NIB_051", category: "Food & Cooking", text: "Garri and groundnut." },
+		{ id: "NIB_052", category: "Food & Cooking", text: "Palm oil." },
+		{ id: "NIB_053", category: "Food & Cooking", text: "Salt and pepper." },
+		{ id: "NIB_054", category: "Food & Cooking", text: "Meat and fish." },
+		{ id: "NIB_055", category: "Food & Cooking", text: "Roasted corn and pear." },
+		{ id: "NIB_056", category: "Food & Cooking", text: "Palm wine." },
+		{ id: "NIB_057", category: "Food & Cooking", text: "Kola nut." },
+		{ id: "NIB_058", category: "Food & Cooking", text: "The food is very sweet and delicious." },
+		{ id: "NIB_059", category: "Food & Cooking", text: "She is cooking in the kitchen." },
+		{ id: "NIB_060", category: "Food & Cooking", text: "Fetch firewood to make a fire." },
+
+		// ==========================================
+		// 5. FARMING, NATURE & WEATHER (15)
+		// ==========================================
+		{ id: "NIB_061", category: "Farming & Nature", text: "I am going to the farm." },
+		{ id: "NIB_062", category: "Farming & Nature", text: "Yam, cassava, and cocoyam." },
+		{ id: "NIB_063", category: "Farming & Nature", text: "Maize and beans." },
+		{ id: "NIB_064", category: "Farming & Nature", text: "Cutlass and hoe." },
+		{ id: "NIB_065", category: "Farming & Nature", text: "The rain is falling heavily." },
+		{ id: "NIB_066", category: "Farming & Nature", text: "The sun is shining brightly." },
+		{ id: "NIB_067", category: "Farming & Nature", text: "Harmattan wind and dust." },
+		{ id: "NIB_068", category: "Farming & Nature", text: "Hills and rocks." },
+		{ id: "NIB_069", category: "Farming & Nature", text: "Stream and river." },
+		{ id: "NIB_070", category: "Farming & Nature", text: "Forest and trees." },
+		{ id: "NIB_071", category: "Farming & Nature", text: "Goat, chicken, and dog." },
+		{ id: "NIB_072", category: "Farming & Nature", text: "It is time to plant the seeds." },
+		{ id: "NIB_073", category: "Farming & Nature", text: "We are harvesting crops today." },
+		{ id: "NIB_074", category: "Farming & Nature", text: "The road to the farm is muddy." },
+		{ id: "NIB_075", category: "Farming & Nature", text: "Be careful of snakes in the bush." },
+
+		// ==========================================
+		// 6. MARKET, MONEY & DIRECTIONS (15)
+		// ==========================================
+		{ id: "NIB_076", category: "Market & Travel", text: "I am going to the market." },
+		{ id: "NIB_077", category: "Market & Travel", text: "How much does this cost?" },
+		{ id: "NIB_078", category: "Market & Travel", text: "It is too expensive, please reduce the price." },
+		{ id: "NIB_079", category: "Market & Travel", text: "I want to buy tomatoes and onions." },
+		{ id: "NIB_080", category: "Market & Travel", text: "Give me my change." },
+		{ id: "NIB_081", category: "Market & Travel", text: "I do not have money right now." },
+		{ id: "NIB_082", category: "Market & Travel", text: "Where are you going?" },
+		{ id: "NIB_083", category: "Market & Travel", text: "I am going to Auchi." },
+		{ id: "NIB_084", category: "Market & Travel", text: "Turn left at the junction." },
+		{ id: "NIB_085", category: "Market & Travel", text: "Go straight ahead." },
+		{ id: "NIB_086", category: "Market & Travel", text: "It is very far from here." },
+		{ id: "NIB_087", category: "Market & Travel", text: "It is close by." },
+		{ id: "NIB_088", category: "Market & Travel", text: "Wait for me at the roadside." },
+		{ id: "NIB_089", category: "Market & Travel", text: "The motorcycle is coming." },
+		{ id: "NIB_090", category: "Market & Travel", text: "Enter the house and sit down." },
+
+		// ==========================================
+		// 7. HEALTH, BODY & DAILY ACTIONS (20)
+		// ==========================================
+		{ id: "NIB_091", category: "Health & Daily Life", text: "Head, eyes, ears, and mouth." },
+		{ id: "NIB_092", category: "Health & Daily Life", text: "Hands and legs." },
+		{ id: "NIB_093", category: "Health & Daily Life", text: "My head is aching." },
+		{ id: "NIB_094", category: "Health & Daily Life", text: "My stomach hurts." },
+		{ id: "NIB_095", category: "Health & Daily Life", text: "I am feeling sick." },
+		{ id: "NIB_096", category: "Health & Daily Life", text: "I am going to the hospital." },
+		{ id: "NIB_097", category: "Health & Daily Life", text: "Take your medicine." },
+		{ id: "NIB_098", category: "Health & Daily Life", text: "I am tired, I need to rest." },
+		{ id: "NIB_099", category: "Health & Daily Life", text: "Wash your hands before eating." },
+		{ id: "NIB_100", category: "Health & Daily Life", text: "Sweep the compound." },
+		{ id: "NIB_101", category: "Health & Daily Life", text: "Close the door." },
+		{ id: "NIB_102", category: "Health & Daily Life", text: "Open the window." },
+		{ id: "NIB_103", category: "Health & Daily Life", text: "Speak slowly so I can understand." },
+		{ id: "NIB_104", category: "Health & Daily Life", text: "I do not understand what you said." },
+		{ id: "NIB_105", category: "Health & Daily Life", text: "Yes, that is true." },
+		{ id: "NIB_106", category: "Health & Daily Life", text: "No, it is not like that." },
+		{ id: "NIB_107", category: "Health & Daily Life", text: "I love speaking our language." },
+		{ id: "NIB_108", category: "Health & Daily Life", text: "Teach the children our mother tongue." },
+		{ id: "NIB_109", category: "Health & Daily Life", text: "Call me on the phone later." },
+		{ id: "NIB_110", category: "Health & Daily Life", text: "Thank you for helping me today." }
+	];
+	  
     // Edoid / Etsako Special Characters & Digraphs
     const ORTHO_CHARS = [
       "ẹ", "ọ", "ẹ́", "ẹ̀", "ọ́", "ọ̀",
