@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>North Ibie (Etsako) Speech & Text Corpus Collector</title>
+  <style>
+    :root {
+      --primary: #0f766e;       /* Deep Teal */
+      --primary-dark: #115e59;
+      --primary-light: #ccfbf1;
+      --accent: #d97706;        /* Warm Amber */
+      --danger: #dc2626;
+      --success: #16a34a;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 12px;
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 4rem;
+    }
+
+    /* Header & Navigation */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding: 0.75rem 1rem;
+    }
+
+    .header-top {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .brand h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-demo {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
+
+    .badge-live {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+
+    .profile-pill {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .profile-pill:hover {
+      border-color: var(--primary);
+    }
+
+    nav.tabs {
+      max-width: 720px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.4rem;
+      background: var(--bg);
+      padding: 0.25rem;
+      border-radius: 10px;
+    }
+
+    nav.tabs button {
+      border: none;
+      background: transparent;
+      padding: 0.55rem 0.4rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    nav.tabs button.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    /* Main Layout */
+    main {
+      max-width: 720px;
+      margin: 1rem auto;
+      padding: 0 1rem;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1rem;
+    }
+
+    /* Prompt Card */
+    .prompt-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .cat-tag {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .prompt-text {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0.5rem 0 1rem;
+      line-height: 1.35;
+    }
+
+    /* Orthography Keyboard Bar */
+    .ortho-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .ortho-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-bottom: 0.65rem;
+      background: #f1f5f9;
+      padding: 0.5rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .ortho-btn {
+      background: var(--card);
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      min-width: 2.15rem;
+      height: 2.15rem;
+      padding: 0 0.45rem;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.05);
+      user-select: none;
+    }
+
+    .ortho-btn:active {
+      background: var(--primary);
+      color: white;
+      transform: scale(0.95);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 92px;
+      padding: 0.85rem;
+      font-size: 1.1rem;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-family: inherit;
+      resize: vertical;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* Audio Recorder */
+    .recorder-box {
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 1rem;
+      margin-top: 1rem;
+      text-align: center;
+    }
+
+    .timer-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-variant-numeric: tabular-nums;
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      min-height: 1.75rem;
+    }
+
+    .rec-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--danger);
+      display: none;
+    }
+
+    .rec-dot.pulsing {
+      display: inline-block;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+      70% { transform: scale(1.1); box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+
+    .rec-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.6rem;
+    }
+
+    audio {
+      width: 100%;
+      margin-top: 0.75rem;
+      height: 40px;
+    }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1.1rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-outline { background: white; border: 1px solid #cbd5e1; color: var(--text); }
+    .btn-ghost { background: transparent; color: var(--muted); }
+
+    .action-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+    }
+
+    .action-footer .btn-primary {
+      flex: 1;
+      padding: 0.85rem;
+      font-size: 1rem;
+    }
+
+    /* Validate Mode */
+    .val-pair {
+      background: #f8fafc;
+      border-left: 4px solid var(--primary);
+      padding: 0.85rem 1rem;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 1rem;
+    }
+
+    .val-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .val-en {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 0.65rem;
+    }
+
+    .val-ibie {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .reject-reasons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 0.85rem 0;
+      padding: 0.75rem;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      font-size: 0.82rem;
+    }
+
+    .reject-reasons label {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      cursor: pointer;
+    }
+
+    .val-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+      margin-top: 0.75rem;
+    }
+
+    .val-actions .btn-ghost {
+      grid-column: span 2;
+    }
+
+    /* Stats & Export */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    @media (min-width: 540px) {
+      .stats-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .stat-lbl {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .toggle-group {
+      display: flex;
+      gap: 0.5rem;
+      margin: 0.75rem 0 1.25rem;
+    }
+
+    .export-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--card);
+      border-radius: var(--radius);
+      max-width: 440px;
+      width: 100%;
+      padding: 1.5rem;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);
+    }
+
+    .modal h2 {
+      font-size: 1.2rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .modal p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    .form-group {
+      margin-bottom: 0.85rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+    }
+
+    .form-group select, .form-group input {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: white;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #1e293b;
+      color: white;
+      padding: 0.7rem 1.2rem;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.2);
+      transition: transform 0.25s ease;
+      z-index: 60;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .alert-warn {
+      background: #fef3c7;
+      color: #92400e;
+      padding: 0.6rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      margin-top: 0.6rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header & Navigation -->
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <h1>North Ibie Corpus</h1>
+        <span id="modeBadge" class="badge badge-demo">Local Demo</span>
+      </div>
+      <button id="openProfileBtn" class="profile-pill" title="Edit Contributor Profile">
+        <span>👤</span>
+        <span id="profileSummary">Set Profile</span>
+      </button>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="active" data-view="contributeView">1. Contribute</button>
+      <button data-view="validateView">2. Validate</button>
+      <button data-view="exportView">3. Export Data</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- VIEW 1: CONTRIBUTE -->
+    <section id="contributeView" class="view active">
+      <div class="card">
+        <div class="prompt-meta">
+          <span id="promptIdLabel">Prompt #NIB-001</span>
+          <span id="promptCatLabel" class="cat-tag">Greetings</span>
+        </div>
+        <div id="promptEnText" class="prompt-text">Good morning, did you wake up well?</div>
+
+        <!-- Etsako / Edoid Orthography Helper Bar -->
+        <div class="ortho-label">
+          <span>North Ibie (Etsako) Orthography Helper</span>
+          <span>Tap to insert</span>
+        </div>
+        <div id="orthoBar" class="ortho-bar" aria-label="Special characters and tone marks"></div>
+
+        <textarea
+          id="ibieInput"
+          placeholder="Type the North Ibie translation here using the character bar above..."
+          autocapitalize="off"
+          spellcheck="false"
+        ></textarea>
+
+        <!-- MediaRecorder Audio Capture -->
+        <div class="recorder-box">
+          <div class="timer-row">
+            <span id="recDot" class="rec-dot"></span>
+            <span id="recTimer">00:00.0</span>
+          </div>
+          <div class="rec-controls">
+            <button id="btnRecord" class="btn btn-danger">🎙️ Record</button>
+            <button id="btnStop" class="btn btn-outline" disabled>⏹️ Stop</button>
+            <button id="btnListen" class="btn btn-outline" disabled>▶️ Listen</button>
+            <button id="btnRerecord" class="btn btn-ghost" disabled>🔄 Re-record</button>
+          </div>
+          <audio id="audioPreview" controls style="display:none;"></audio>
+          <div id="shortAudioWarn" class="alert-warn">
+            ⚠️ Recording is shorter than 0.8 seconds. Please record the full phrase clearly.
+          </div>
+        </div>
+
+        <div class="action-footer">
+          <button id="btnSkipPrompt" class="btn btn-outline">Skip Prompt</button>
+          <button id="btnSubmitContribution" class="btn btn-primary" disabled>Submit Translation & Audio</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: VALIDATE (PEER REVIEW) -->
+    <section id="validateView" class="view">
+      <div class="card" id="validateCard">
+        <div class="prompt-meta">
+          <span id="valSubId">Submission ID: —</span>
+          <span id="valSpeakerMeta" class="cat-tag">Village • Fluency</span>
+        </div>
+
+        <div class="val-pair">
+          <div class="val-label">English Prompt</div>
+          <div id="valEnText" class="val-en">Loading pending submissions...</div>
+          <div class="val-label">Submitted North Ibie Text</div>
+          <div id="valIbieText" class="val-ibie">—</div>
+        </div>
+
+        <audio id="valAudioPlayer" controls style="display:block; margin-bottom: 1rem;"></audio>
+
+        <div class="reject-reasons" id="rejectCheckboxes">
+          <strong style="width:100%; color:#991b1b;">Optional flags if rejecting:</strong>
+          <label><input type="checkbox" value="audio_unclear" /> Audio unclear/noisy</label>
+          <label><input type="checkbox" value="wrong_translation" /> Wrong translation</label>
+          <label><input type="checkbox" value="spelling_tone" /> Spelling/tone issue</label>
+        </div>
+
+        <div class="val-actions">
+          <button id="btnApprove" class="btn btn-success">✅ Accurate (Approve)</button>
+          <button id="btnReject" class="btn btn-danger">❌ Needs Redo (Reject)</button>
+          <button id="btnSkipVal" class="btn btn-ghost">Skip to Next Submission →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: EXPORT DATA -->
+    <section id="exportView" class="view">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div id="statTotal" class="stat-val">0</div>
+          <div class="stat-lbl">Total Submissions</div>
+        </div>
+        <div class="stat-card">
+          <div id="statVerified" class="stat-val" style="color:var(--success);">0</div>
+          <div class="stat-lbl">Verified (≥2 Upvotes)</div>
+        </div>
+        <div class="stat-card">
+          <div id="statPending" class="stat-val" style="color:var(--accent);">0</div>
+          <div class="stat-lbl">Pending Review</div>
+        </div>
+        <div class="stat-card">
+          <div id="statSpeakers" class="stat-val">0</div>
+          <div class="stat-lbl">Unique Speakers</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:0.35rem;">ML Dataset Export (ASR / TTS / MT)</h3>
+        <p style="font-size:0.85rem; color:var(--muted);">
+          Formatted cleanly for Hugging Face Datasets, Whisper, and SeamlessM4T fine-tuning pipelines.
+        </p>
+
+        <div class="toggle-group">
+          <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.9rem; font-weight:600; cursor:pointer;">
+            <input type="radio" name="exportFilter" value="verified" checked />
+            Export Verified Only
+          </label>
+          <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.9rem; font-weight:600; cursor:pointer; margin-left:1rem;">
+            <input type="radio" name="exportFilter" value="all" />
+            Export All (Include Pending)
+          </label>
+        </div>
+
+        <div class="export-btns">
+          <button id="btnExportJson" class="btn btn-primary">⬇️ Download JSON</button>
+          <button id="btnExportCsv" class="btn btn-outline">⬇️ Download CSV</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- CONTRIBUTOR PROFILE MODAL -->
+  <div id="profileModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Contributor Metadata</h2>
+      <p>Anonymous linguistic metadata helps prevent speaker leakage in train/test splits. No names or emails are stored.</p>
+
+      <div class="form-group">
+        <label for="profVillage">Sub-region / Village</label>
+        <select id="profVillage">
+          <option value="Imiegba">Imiegba</option>
+          <option value="Iddo">Iddo</option>
+          <option value="Okpekpe">Okpekpe</option>
+          <option value="Three Ivies / North Ibie General">Three Ivies / North Ibie General</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="profFluency">North Ibie Fluency Level</label>
+        <select id="profFluency">
+          <option value="Native Speaker">Native Speaker</option>
+          <option value="Heritage Speaker">Heritage Speaker</option>
+          <option value="Fluent">Fluent (L2)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="profAge">Age Group</label>
+        <select id="profAge">
+          <option value="18-29">18–29</option>
+          <option value="30-44">30–44</option>
+          <option value="45-59">45–59</option>
+          <option value="60+">60+</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="profGender">Gender</label>
+        <select id="profGender">
+          <option value="Female">Female</option>
+          <option value="Male">Male</option>
+          <option value="Prefer not to say">Prefer not to say</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Anonymous Speaker ID (Auto-generated)</label>
+        <input id="profSpeakerId" type="text" readonly style="background:#f1f5f9; color:var(--muted); font-family:monospace;" />
+      </div>
+
+      <button id="btnSaveProfile" class="btn btn-primary" style="width:100%; margin-top:0.5rem;">Save & Continue</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- APPLICATION LOGIC (ES MODULES + FIREBASE CDN) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, getDocs, doc, updateDoc, increment, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getStorage, ref, uploadBytes, getDownloadURL
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+
+    /**
+     * =========================================================================
+     * FIREBASE CONFIGURATION
+     * Replace the placeholder values below with your Firebase Web App config.
+     * As long as apiKey starts with "YOUR_", the app runs in Local Demo Mode.
+     * =========================================================================
+     */
+	   // Import the functions you need from the SDKs you need
+  // Your web app's Firebase configuration
+	const firebaseConfig = {
+		apiKey: "AIzaSyAYfBp2I_YIyEZXYEAIrqmWry5XscXf5GY",
+		authDomain: "north-ibie-corpus.firebaseapp.com",
+		projectId: "north-ibie-corpus",
+		storageBucket: "north-ibie-corpus.firebasestorage.app",
+		messagingSenderId: "726366568813",
+		appId: "1:726366568813:web:4ce7f2f67360065a2a5a64"
+	};
+
+    const isDemoMode = !firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("YOUR_");
+    let db = null;
+    let storage = null;
+
+    if (!isDemoMode) {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+      storage = getStorage(app);
+      const badge = document.getElementById("modeBadge");
+      badge.textContent = "Live Firebase";
+      badge.className = "badge badge-live";
+    }
+
+    /**
+     * =========================================================================
+     * 25 CURATED STARTER PROMPTS (DOMAINS FOR LOW-RESOURCE ASR/MT)
+     * =========================================================================
+     */
+    const STARTER_PROMPTS = [
+      { id: "NIB-001", category: "Greetings", en: "Good morning, did you wake up well?" },
+      { id: "NIB-002", category: "Greetings", en: "Welcome home, how was your journey?" },
+      { id: "NIB-003", category: "Greetings", en: "Thank you very much for helping me today." },
+      { id: "NIB-004", category: "Greetings", en: "Please greet everyone in your house for me." },
+      { id: "NIB-005", category: "Family", en: "My father and mother went to the farm early." },
+      { id: "NIB-006", category: "Family", en: "The children are playing outside in the compound." },
+      { id: "NIB-007", category: "Family", en: "My elder brother lives in Auchi." },
+      { id: "NIB-008", category: "Family", en: "Our elders always give wise advice." },
+      { id: "NIB-009", category: "Numbers", en: "One, two, three, four, five." },
+      { id: "NIB-010", category: "Numbers", en: "Give me ten tubers of yam and twenty oranges." },
+      { id: "NIB-011", category: "Numbers", en: "There are seven days in a week." },
+      { id: "NIB-012", category: "Market & Food", en: "How much does this bowl of garri cost?" },
+      { id: "NIB-013", category: "Market & Food", en: "I want to buy palm oil, pepper, and fresh fish." },
+      { id: "NIB-014", category: "Market & Food", en: "The pounded yam and egusi soup are very delicious." },
+      { id: "NIB-015", category: "Market & Food", en: "Please reduce the price for me a little." },
+      { id: "NIB-016", category: "Market & Food", en: "Bring clean drinking water for our guest." },
+      { id: "NIB-017", category: "Agriculture", en: "The rain has started, so it is time to plant cassava." },
+      { id: "NIB-018", category: "Agriculture", en: "We harvested maize and groundnuts yesterday." },
+      { id: "NIB-019", category: "Agriculture", en: "The sun is very hot in the afternoon." },
+      { id: "NIB-020", category: "Agriculture", en: "Take the cutlass and hoe to clear the bush." },
+      { id: "NIB-021", category: "Everyday Verbs", en: "I am going to the market now." },
+      { id: "NIB-022", category: "Everyday Verbs", en: "Come here and sit down beside me." },
+      { id: "NIB-023", category: "Everyday Verbs", en: "She is speaking the North Ibie language clearly." },
+      { id: "NIB-024", category: "Everyday Verbs", en: "Do not forget to close the door at night." },
+      { id: "NIB-025", category: "Everyday Verbs", en: "We will meet again tomorrow morning." }
+    ];
+
+    // Edoid / Etsako Special Characters & Digraphs
+    const ORTHO_CHARS = [
+      "ẹ", "ọ", "ẹ́", "ẹ̀", "ọ́", "ọ̀",
+      "á", "à", "é", "è", "í", "ì", "ó", "ò", "ú", "ù",
+      "ń", "ǹ", "gb", "kp", "gh", "kh", "vb", "rh"
+    ];
+
+    // Storage Keys for Local Demo & Profile Persistence
+    const PROFILE_KEY = "north_ibie_profile_v1";
+    const DEMO_DB_KEY = "north_ibie_demo_submissions_v1";
+
+    // Application State
+    let currentPromptIdx = 0;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recordedBlob = null;
+    let recordedUrl = null;
+    let recStartTime = 0;
+    let recTimerInterval = null;
+    let recordedDurationSec = 0;
+
+    let pendingQueue = [];
+    let currentValItem = null;
+
+    // Toast Helper
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    /**
+     * =========================================================================
+     * 1. CONTRIBUTOR PROFILE MANAGEMENT
+     * =========================================================================
+     */
+    function generateSpeakerId() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "SPK-";
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function getProfile() {
+      try {
+        const raw = localStorage.getItem(PROFILE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function updateProfileUI() {
+      const prof = getProfile();
+      const summary = document.getElementById("profileSummary");
+      if (prof && prof.village) {
+        summary.textContent = `${prof.village} (${prof.speaker_id})`;
+      } else {
+        summary.textContent = "Set Profile";
+      }
+    }
+
+    function openProfileModal(force = false) {
+      const prof = getProfile() || {
+        village: "Imiegba",
+        fluency: "Native Speaker",
+        age_group: "30-44",
+        gender: "Female",
+        speaker_id: generateSpeakerId()
+      };
+      document.getElementById("profVillage").value = prof.village;
+      document.getElementById("profFluency").value = prof.fluency;
+      document.getElementById("profAge").value = prof.age_group;
+      document.getElementById("profGender").value = prof.gender;
+      document.getElementById("profSpeakerId").value = prof.speaker_id;
+
+      const modal = document.getElementById("profileModal");
+      modal.dataset.forced = force ? "1" : "0";
+      modal.classList.add("open");
+    }
+
+    document.getElementById("openProfileBtn").addEventListener("click", () => openProfileModal(false));
+
+    document.getElementById("btnSaveProfile").addEventListener("click", () => {
+      const profile = {
+        village: document.getElementById("profVillage").value,
+        fluency: document.getElementById("profFluency").value,
+        age_group: document.getElementById("profAge").value,
+        gender: document.getElementById("profGender").value,
+        speaker_id: document.getElementById("profSpeakerId").value
+      };
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+      document.getElementById("profileModal").classList.remove("open");
+      updateProfileUI();
+      showToast("Contributor profile saved!");
+    });
+
+    function ensureProfile() {
+      const prof = getProfile();
+      if (!prof) {
+        openProfileModal(true);
+        return null;
+      }
+      return prof;
+    }
+
+    /**
+     * =========================================================================
+     * 2. DEMO DATA SEEDING (FOR ZERO-CONFIG TESTING)
+     * =========================================================================
+     */
+    function createSilentWavDataUrl() {
+      // Generates a tiny valid 1-second silent WAV audio URI so HTML5 <audio> plays in Demo Mode
+      const sampleRate = 8000;
+      const numSamples = sampleRate * 1;
+      const buffer = new ArrayBuffer(44 + numSamples);
+      const view = new DataView(buffer);
+      const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + numSamples, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate, true);
+      view.setUint16(32, 1, true);
+      view.setUint16(34, 8, true);
+      writeStr(36, "data");
+      view.setUint32(40, numSamples, true);
+      for (let i = 0; i < numSamples; i++) view.setUint8(44 + i, 128);
+      let binary = "";
+      const bytes = new Uint8Array(buffer);
+      for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+      return "data:audio/wav;base64," + btoa(binary);
+    }
+
+    function getDemoRecords() {
+      const raw = localStorage.getItem(DEMO_DB_KEY);
+      if (raw) return JSON.parse(raw);
+
+      const sampleAudio = createSilentWavDataUrl();
+      const seed = [
+        {
+          id: "demo-101",
+          prompt_id: "NIB-001",
+          english_text: "Good morning, did you wake up well?",
+          north_ibie_text: "Ọ́bọ̀khì, ụ̀ rọ́mhọ̀?",
+          audio_url: sampleAudio,
+          speaker_id: "SPK-DEMO01",
+          village: "Imiegba",
+          fluency: "Native Speaker",
+          age_group: "45-59",
+          gender: "Female",
+          status: "pending",
+          upvotes: 1,
+          downvotes: 0,
+          created_at: new Date().toISOString()
+        },
+        {
+          id: "demo-102",
+          prompt_id: "NIB-013",
+          english_text: "I want to buy palm oil, pepper, and fresh fish.",
+          north_ibie_text: "Ì gwẹ̀ nà dẹ́ èvbi, ìsìẹ̀, vbẹ̀ ẹ́shẹ̀ ọ́gbọ̀n.",
+          audio_url: sampleAudio,
+          speaker_id: "SPK-DEMO02",
+          village: "Okpekpe",
+          fluency: "Native Speaker",
+          age_group: "30-44",
+          gender: "Male",
+          status: "verified",
+          upvotes: 2,
+          downvotes: 0,
+          created_at: new Date().toISOString()
+        }
+      ];
+      localStorage.setItem(DEMO_DB_KEY, JSON.stringify(seed));
+      return seed;
+    }
+
+    function saveDemoRecords(records) {
+      localStorage.setItem(DEMO_DB_KEY, JSON.stringify(records));
+    }
+
+    /**
+     * =========================================================================
+     * 3. NAVIGATION TABS
+     * =========================================================================
+     */
+    document.querySelectorAll("nav.tabs button").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+        btn.classList.add("active");
+        const targetId = btn.dataset.view;
+        document.getElementById(targetId).classList.add("active");
+
+        if (targetId === "validateView") {
+          await loadPendingSubmissions();
+        } else if (targetId === "exportView") {
+          await refreshExportStats();
+        }
+      });
+    });
+
+    /**
+     * =========================================================================
+     * 4. ORTHOGRAPHY BAR & CURSOR INSERTION
+     * =========================================================================
+     */
+    const orthoBar = document.getElementById("orthoBar");
+    const ibieInput = document.getElementById("ibieInput");
+
+    ORTHO_CHARS.forEach((char) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ortho-btn";
+      btn.textContent = char;
+      btn.addEventListener("click", () => {
+        const start = ibieInput.selectionStart;
+        const end = ibieInput.selectionEnd;
+        const val = ibieInput.value;
+        ibieInput.value = val.slice(0, start) + char + val.slice(end);
+        ibieInput.focus();
+        const newPos = start + char.length;
+        ibieInput.setSelectionRange(newPos, newPos);
+        validateSubmitReady();
+      });
+      orthoBar.appendChild(btn);
+    });
+
+    ibieInput.addEventListener("input", validateSubmitReady);
+
+    /**
+     * =========================================================================
+     * 5. CONTRIBUTE MODE: PROMPTS & MEDIARECORDER AUDIO
+     * =========================================================================
+     */
+    function renderCurrentPrompt() {
+      const p = STARTER_PROMPTS[currentPromptIdx % STARTER_PROMPTS.length];
+      document.getElementById("promptIdLabel").textContent = `Prompt #${p.id}`;
+      document.getElementById("promptCatLabel").textContent = p.category;
+      document.getElementById("promptEnText").textContent = p.en;
+      ibieInput.value = "";
+      resetRecorderState();
+      validateSubmitReady();
+    }
+
+    function resetRecorderState() {
+      recordedBlob = null;
+      if (recordedUrl) {
+        URL.revokeObjectURL(recordedUrl);
+        recordedUrl = null;
+      }
+      recordedDurationSec = 0;
+      document.getElementById("recTimer").textContent = "00:00.0";
+      document.getElementById("recDot").classList.remove("pulsing");
+      const audioEl = document.getElementById("audioPreview");
+      audioEl.style.display = "none";
+      audioEl.src = "";
+      document.getElementById("shortAudioWarn").style.display = "none";
+
+      document.getElementById("btnRecord").disabled = false;
+      document.getElementById("btnStop").disabled = true;
+      document.getElementById("btnListen").disabled = true;
+      document.getElementById("btnRerecord").disabled = true;
+      validateSubmitReady();
+    }
+
+    function validateSubmitReady() {
+      const hasText = ibieInput.value.trim().length > 0;
+      const hasValidAudio = recordedBlob !== null && recordedDurationSec >= 0.8;
+      document.getElementById("btnSubmitContribution").disabled = !(hasText && hasValidAudio);
+    }
+
+    document.getElementById("btnRecord").addEventListener("click", async () => {
+      if (!ensureProfile()) return;
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        // Prefer webm/opus when available, fall back to browser default (e.g. iOS Safari mp4)
+        const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+          ? "audio/webm;codecs=opus"
+          : (MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "");
+
+        mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          clearInterval(recTimerInterval);
+          document.getElementById("recDot").classList.remove("pulsing");
+
+          recordedDurationSec = (performance.now() - recStartTime) / 1000;
+          const finalMime = mediaRecorder.mimeType || "audio/webm";
+          recordedBlob = new Blob(audioChunks, { type: finalMime });
+          recordedUrl = URL.createObjectURL(recordedBlob);
+
+          const audioEl = document.getElementById("audioPreview");
+          audioEl.src = recordedUrl;
+          audioEl.style.display = "block";
+
+          document.getElementById("btnRecord").disabled = true;
+          document.getElementById("btnStop").disabled = true;
+          document.getElementById("btnListen").disabled = false;
+          document.getElementById("btnRerecord").disabled = false;
+
+          if (recordedDurationSec < 0.8) {
+            document.getElementById("shortAudioWarn").style.display = "block";
+          } else {
+            document.getElementById("shortAudioWarn").style.display = "none";
+          }
+          validateSubmitReady();
+        };
+
+        mediaRecorder.start();
+        recStartTime = performance.now();
+        document.getElementById("recDot").classList.add("pulsing");
+        document.getElementById("shortAudioWarn").style.display = "none";
+
+        document.getElementById("btnRecord").disabled = true;
+        document.getElementById("btnStop").disabled = false;
+        document.getElementById("btnListen").disabled = true;
+        document.getElementById("btnRerecord").disabled = true;
+
+        recTimerInterval = setInterval(() => {
+          const elapsed = (performance.now() - recStartTime) / 1000;
+          const mins = String(Math.floor(elapsed / 60)).padStart(2, "0");
+          const secs = (elapsed % 60).toFixed(1).padStart(4, "0");
+          document.getElementById("recTimer").textContent = `${mins}:${secs}`;
+        }, 100);
+      } catch (err) {
+        showToast("Microphone access denied or unavailable.");
+        console.error(err);
+      }
+    });
+
+    document.getElementById("btnStop").addEventListener("click", () => {
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+      }
+    });
+
+    document.getElementById("btnListen").addEventListener("click", () => {
+      const audioEl = document.getElementById("audioPreview");
+      audioEl.play();
+    });
+
+    document.getElementById("btnRerecord").addEventListener("click", resetRecorderState);
+
+    document.getElementById("btnSkipPrompt").addEventListener("click", () => {
+      currentPromptIdx = (currentPromptIdx + 1) % STARTER_PROMPTS.length;
+      renderCurrentPrompt();
+    });
+
+    // Helper: Convert Blob to DataURL for Local Demo Mode persistence
+    function blobToDataURL(blob) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    document.getElementById("btnSubmitContribution").addEventListener("click", async () => {
+      const profile = ensureProfile();
+      if (!profile || !recordedBlob) return;
+
+      const btn = document.getElementById("btnSubmitContribution");
+      btn.disabled = true;
+      btn.textContent = "Uploading...";
+
+      const prompt = STARTER_PROMPTS[currentPromptIdx % STARTER_PROMPTS.length];
+      // Normalize Unicode to NFC so combining diacritics don't fragment ASR/MT tokenizers
+      const cleanIbieText = ibieInput.value.trim().normalize("NFC");
+      const timestamp = Date.now();
+      const storagePath = `north_ibie/${prompt.id}_${profile.speaker_id}_${timestamp}.webm`;
+
+      try {
+        if (isDemoMode) {
+          const dataUrl = await blobToDataURL(recordedBlob);
+          const records = getDemoRecords();
+          records.push({
+            id: `demo-${timestamp}`,
+            prompt_id: prompt.id,
+            english_text: prompt.en,
+            north_ibie_text: cleanIbieText,
+            audio_url: dataUrl,
+            storage_path: storagePath,
+            speaker_id: profile.speaker_id,
+            village: profile.village,
+            fluency: profile.fluency,
+            age_group: profile.age_group,
+            gender: profile.gender,
+            status: "pending",
+            upvotes: 0,
+            downvotes: 0,
+            created_at: new Date().toISOString()
+          });
+          saveDemoRecords(records);
+        } else {
+          // 1. Upload Audio to Firebase Storage
+          const audioRef = ref(storage, storagePath);
+          await uploadBytes(audioRef, recordedBlob, { contentType: recordedBlob.type || "audio/webm" });
+          const downloadUrl = await getDownloadURL(audioRef);
+
+          // 2. Save Paired Metadata to Firestore
+          await addDoc(collection(db, "submissions"), {
+            prompt_id: prompt.id,
+            english_text: prompt.en,
+            north_ibie_text: cleanIbieText,
+            audio_url: downloadUrl,
+            storage_path: storagePath,
+            speaker_id: profile.speaker_id,
+            village: profile.village,
+            fluency: profile.fluency,
+            age_group: profile.age_group,
+            gender: profile.gender,
+            status: "pending",
+            upvotes: 0,
+            downvotes: 0,
+            created_at: serverTimestamp()
+          });
+        }
+
+        showToast("✅ Contribution submitted! Moving to next prompt.");
+        currentPromptIdx = (currentPromptIdx + 1) % STARTER_PROMPTS.length;
+        renderCurrentPrompt();
+      } catch (err) {
+        console.error(err);
+        showToast("❌ Submission failed. Check connection or Firebase rules.");
+      } finally {
+        btn.textContent = "Submit Translation & Audio";
+        validateSubmitReady();
+      }
+    });
+
+    /**
+     * =========================================================================
+     * 6. VALIDATE MODE (PEER REVIEW)
+     * =========================================================================
+     */
+    async function fetchAllSubmissions() {
+      if (isDemoMode) {
+        return getDemoRecords();
+      }
+      const snap = await getDocs(collection(db, "submissions"));
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    }
+
+    async function loadPendingSubmissions() {
+      const profile = getProfile();
+      const mySpeakerId = profile ? profile.speaker_id : "";
+
+      const all = await fetchAllSubmissions();
+      pendingQueue = all.filter(
+        (item) => item.status === "pending" && item.speaker_id !== mySpeakerId
+      );
+      renderNextValidationItem();
+    }
+
+    function renderNextValidationItem() {
+      // Clear reject checkboxes
+      document.querySelectorAll("#rejectCheckboxes input").forEach((cb) => (cb.checked = false));
+
+      if (pendingQueue.length === 0) {
+        currentValItem = null;
+        document.getElementById("valSubId").textContent = "Queue Empty";
+        document.getElementById("valSpeakerMeta").textContent = "All caught up!";
+        document.getElementById("valEnText").textContent = "No pending recordings from other speakers right now.";
+        document.getElementById("valIbieText").textContent = "Switch to Contribute to add more pairs!";
+        document.getElementById("valAudioPlayer").style.display = "none";
+        document.getElementById("btnApprove").disabled = true;
+        document.getElementById("btnReject").disabled = true;
+        document.getElementById("btnSkipVal").disabled = true;
+        return;
+      }
+
+      currentValItem = pendingQueue[0];
+      document.getElementById("valSubId").textContent = `Prompt #${currentValItem.prompt_id} • Upvotes: ${currentValItem.upvotes || 0}`;
+      document.getElementById("valSpeakerMeta").textContent = `${currentValItem.village} • ${currentValItem.fluency}`;
+      document.getElementById("valEnText").textContent = currentValItem.english_text;
+      document.getElementById("valIbieText").textContent = currentValItem.north_ibie_text;
+
+      const player = document.getElementById("valAudioPlayer");
+      player.style.display = "block";
+      player.src = currentValItem.audio_url;
+
+      document.getElementById("btnApprove").disabled = false;
+      document.getElementById("btnReject").disabled = false;
+      document.getElementById("btnSkipVal").disabled = false;
+    }
+
+    async function handleVote(isApprove) {
+      if (!ensureProfile() || !currentValItem) return;
+
+      const newUpvotes = (currentValItem.upvotes || 0) + (isApprove ? 1 : 0);
+      const newDownvotes = (currentValItem.downvotes || 0) + (isApprove ? 0 : 1);
+      let newStatus = "pending";
+      if (newUpvotes >= 2) newStatus = "verified";
+      if (newDownvotes >= 2) newStatus = "rejected";
+
+      const reasons = Array.from(document.querySelectorAll("#rejectCheckboxes input:checked")).map((c) => c.value);
+
+      try {
+        if (isDemoMode) {
+          const records = getDemoRecords();
+          const idx = records.findIndex((r) => r.id === currentValItem.id);
+          if (idx !== -1) {
+            records[idx].upvotes = newUpvotes;
+            records[idx].downvotes = newDownvotes;
+            records[idx].status = newStatus;
+            if (reasons.length) records[idx].reject_reasons = reasons;
+            saveDemoRecords(records);
+          }
+        } else {
+          const docRef = doc(db, "submissions", currentValItem.id);
+          const updatePayload = {
+            upvotes: increment(isApprove ? 1 : 0),
+            downvotes: increment(isApprove ? 0 : 1),
+            status: newStatus
+          };
+          if (!isApprove && reasons.length > 0) {
+            updatePayload.last_reject_reasons = reasons;
+          }
+          await updateDoc(docRef, updatePayload);
+        }
+
+        showToast(
+          newStatus === "verified"
+            ? "🎉 Approved! Submission reached 2 upvotes and is now VERIFIED."
+            : isApprove
+            ? "👍 Upvote recorded."
+            : "👎 Rejection feedback recorded."
+        );
+
+        pendingQueue.shift();
+        renderNextValidationItem();
+      } catch (err) {
+        console.error(err);
+        showToast("Error saving review.");
+      }
+    }
+
+    document.getElementById("btnApprove").addEventListener("click", () => handleVote(true));
+    document.getElementById("btnReject").addEventListener("click", () => handleVote(false));
+    document.getElementById("btnSkipVal").addEventListener("click", () => {
+      if (pendingQueue.length > 1) {
+        const skipped = pendingQueue.shift();
+        pendingQueue.push(skipped);
+        renderNextValidationItem();
+      } else {
+        showToast("No other pending items in queue.");
+      }
+    });
+
+    /**
+     * =========================================================================
+     * 7. EXPORT DATA MODE (ML-READY JSON & CSV)
+     * =========================================================================
+     */
+    async function refreshExportStats() {
+      const all = await fetchAllSubmissions();
+      const verified = all.filter((r) => r.status === "verified").length;
+      const pending = all.filter((r) => r.status === "pending").length;
+      const uniqueSpeakers = new Set(all.map((r) => r.speaker_id)).size;
+
+      document.getElementById("statTotal").textContent = all.length;
+      document.getElementById("statVerified").textContent = verified;
+      document.getElementById("statPending").textContent = pending;
+      document.getElementById("statSpeakers").textContent = uniqueSpeakers;
+    }
+
+    async function getFilteredMLRows() {
+      const filterMode = document.querySelector('input[name="exportFilter"]:checked').value;
+      const all = await fetchAllSubmissions();
+      const filtered = filterMode === "verified"
+        ? all.filter((r) => r.status === "verified")
+        : all.filter((r) => r.status !== "rejected");
+
+      // Clean ML schema aligned with Hugging Face / Whisper / SeamlessM4T
+      return filtered.map((r) => ({
+        prompt_id: r.prompt_id || "",
+        audio_url: r.audio_url || "",
+        english_text: r.english_text || "",
+        north_ibie_text: (r.north_ibie_text || "").normalize("NFC"),
+        speaker_id: r.speaker_id || "",
+        village: r.village || "",
+        fluency: r.fluency || "",
+        gender: r.gender || "",
+        age_group: r.age_group || "",
+        status: r.status || "pending"
+      }));
+    }
+
+    function triggerDownload(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("btnExportJson").addEventListener("click", async () => {
+      const rows = await getFilteredMLRows();
+      if (rows.length === 0) {
+        showToast("No records match the selected export filter.");
+        return;
+      }
+      const dateStr = new Date().toISOString().slice(0, 10);
+      triggerDownload(JSON.stringify(rows, null, 2), `north_ibie_corpus_${dateStr}.json`, "application/json");
+      showToast(`Exported ${rows.length} records as JSON.`);
+    });
+
+    document.getElementById("btnExportCsv").addEventListener("click", async () => {
+      const rows = await getFilteredMLRows();
+      if (rows.length === 0) {
+        showToast("No records match the selected export filter.");
+        return;
+      }
+      const headers = [
+        "prompt_id", "audio_url", "english_text", "north_ibie_text",
+        "speaker_id", "village", "fluency", "gender", "age_group", "status"
+      ];
+      const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+      const csvLines = [
+        headers.join(","),
+        ...rows.map((row) => headers.map((h) => escapeCsv(row[h])).join(","))
+      ];
+      // Prepend UTF-8 BOM (\uFEFF) so Excel renders Etsako diacritics (ẹ́, ọ̀) properly
+      const dateStr = new Date().toISOString().slice(0, 10);
+      triggerDownload("\uFEFF" + csvLines.join("\n"), `north_ibie_corpus_${dateStr}.csv`, "text/csv;charset=utf-8;");
+      showToast(`Exported ${rows.length} records as CSV.`);
+    });
+
+    // Boot Application
+    updateProfileUI();
+    renderCurrentPrompt();
+    if (!getProfile()) {
+      openProfileModal(true);
+    }
+  </script>
+</body>
+</html>
