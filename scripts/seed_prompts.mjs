@@ -3,7 +3,7 @@ import path from "node:path";
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
-const SERVICE_ACCOUNT_PATH = process.env.GOOGLE_APPLICATION_CREDENTIALS || "./north-ibie-corpus-firebase-adminsdk-fbsvc-0347dda76f.json";
+const SERVICE_ACCOUNT_PATH = JSON.parse(process.env.IVIE_SERVICE_ACCOUNT);
 
 function loadServiceAccount(filePath) {
   const resolved = path.resolve(filePath);
