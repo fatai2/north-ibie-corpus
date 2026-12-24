@@ -171,15 +171,31 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
       margin-bottom: 0.75rem;
       font-size: 0.8rem;
       color: var(--muted);
+    }
+
+    .prompt-badges {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
     }
 
     .cat-tag {
       background: var(--primary-light);
       color: var(--primary-dark);
       padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .count-tag {
+      background: #f1f5f9;
+      color: var(--muted);
+      padding: 0.2rem 0.55rem;
       border-radius: 6px;
       font-weight: 600;
     }
@@ -572,9 +588,12 @@
       <div class="card">
         <div class="prompt-meta">
           <span id="promptIdLabel">Prompt #NIB-001</span>
-          <span id="promptCatLabel" class="cat-tag">Greetings</span>
+          <div class="prompt-badges">
+            <span id="promptCountLabel" class="count-tag">0 recordings</span>
+            <span id="promptCatLabel" class="cat-tag">Greetings</span>
+          </div>
         </div>
-        <div id="promptEnText" class="prompt-text">Good morning, did you wake up well?</div>
+        <div id="promptEnText" class="prompt-text">Loading prompt...</div>
 
         <!-- Etsako / Edoid Orthography Helper Bar -->
         <div class="ortho-label">
@@ -751,13 +770,13 @@
 
   <!-- APPLICATION LOGIC (ES MODULES + FIREBASE CDN) -->
   <script type="module">
-	  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-	  import {
-		  getFirestore, collection, addDoc, getDocs, doc, updateDoc, increment, serverTimestamp
-	  } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-	  import {
-		  getStorage, ref, uploadBytes, getDownloadURL
-	  } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, getDocs, doc, updateDoc, increment, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    import {
+      getStorage, ref, uploadBytes, getDownloadURL
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 
     /**
      * =========================================================================
@@ -766,9 +785,6 @@
      * As long as apiKey starts with "YOUR_", the app runs in Local Demo Mode.
      * =========================================================================
      */
-	// Import the functions you need from the SDKs you need
-	// Your web app's Firebase configuration
-	
 	const firebaseConfig = {
 		apiKey: "AIzaSyAYfBp2I_YIyEZXYEAIrqmWry5XscXf5GY",
 		authDomain: "north-ibie-corpus.firebaseapp.com",
@@ -778,16 +794,18 @@
 		appId: "1:726366568813:web:4ce7f2f67360065a2a5a64"
 	};
 
-	const isDemoMode = false;
+    const isDemoMode = !firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("YOUR_");
     let db = null;
     let storage = null;
 
-	const app = initializeApp(firebaseConfig);
-	db = getFirestore(app);
-    storage = getStorage(app);
-    const badge = document.getElementById("modeBadge");
-    badge.textContent = "Live Firebase";
-    badge.className = "badge badge-live";
+    if (!isDemoMode) {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+      storage = getStorage(app);
+      const badge = document.getElementById("modeBadge");
+      badge.textContent = "Live Firebase";
+      badge.className = "badge badge-live";
+    }
 
     /**
      * =========================================================================
@@ -1010,7 +1028,7 @@
 		{id: "KIN-027", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "niece"},
 		{id: "KIN-028", template_id: "TPL-KINSHIP", category: "Family", type: "word", text: "nephew"}
 	];
-	  
+
     // Edoid / Etsako Special Characters & Digraphs
     const ORTHO_CHARS = [
       "ẹ", "ọ", "ẹ́", "ẹ̀", "ọ́", "ọ̀",
@@ -1023,7 +1041,10 @@
     const DEMO_DB_KEY = "north_ibie_demo_submissions_v1";
 
     // Application State
-    let currentPromptIdx = 0;
+    let promptBank = [...STARTER_PROMPTS];
+    let promptSubmissionCounts = new Map(); // prompt_id -> count of non-rejected submissions
+    let currentPrompt = null;
+
     let mediaRecorder = null;
     let audioChunks = [];
     let recordedBlob = null;
@@ -1160,6 +1181,7 @@
         {
           id: "demo-101",
           prompt_id: "NIB-001",
+          template_id: null,
           english_text: "Good morning, did you wake up well?",
           north_ibie_text: "Ọ́bọ̀khì, ụ̀ rọ́mhọ̀?",
           audio_url: sampleAudio,
@@ -1176,6 +1198,7 @@
         {
           id: "demo-102",
           prompt_id: "NIB-013",
+          template_id: null,
           english_text: "I want to buy palm oil, pepper, and fresh fish.",
           north_ibie_text: "Ì gwẹ̀ nà dẹ́ èvbi, ìsìẹ̀, vbẹ̀ ẹ́shẹ̀ ọ́gbọ̀n.",
           audio_url: sampleAudio,
@@ -1211,7 +1234,9 @@
         const targetId = btn.dataset.view;
         document.getElementById(targetId).classList.add("active");
 
-        if (targetId === "validateView") {
+        if (targetId === "contributeView") {
+          await syncPromptCoverage();
+        } else if (targetId === "validateView") {
           await loadPendingSubmissions();
         } else if (targetId === "exportView") {
           await refreshExportStats();
@@ -1249,17 +1274,87 @@
 
     /**
      * =========================================================================
-     * 5. CONTRIBUTE MODE: PROMPTS & MEDIARECORDER AUDIO
+     * 5. CONTRIBUTE MODE: BALANCED RANDOM SELECTION & MEDIARECORDER AUDIO
      * =========================================================================
      */
-    function renderCurrentPrompt() {
-      const p = STARTER_PROMPTS[currentPromptIdx % STARTER_PROMPTS.length];
-      document.getElementById("promptIdLabel").textContent = `Prompt #${p.id}`;
-      document.getElementById("promptCatLabel").textContent = p.category;
-      document.getElementById("promptEnText").textContent = p.en;
+    async function loadPromptBankAndCoverage() {
+      const byId = new Map(STARTER_PROMPTS.map((p) => [p.id, p]));
+
+      if (!isDemoMode) {
+        try {
+          const promptSnap = await getDocs(collection(db, "prompts"));
+          promptSnap.forEach((docSnap) => {
+            const data = docSnap.data();
+            const pid = data.prompt_id || data.id || docSnap.id;
+            if (data.active !== false && data.en) {
+              byId.set(pid, {
+                id: pid,
+                template_id: data.template_id || null,
+                category: data.category || "Community",
+                en: data.en.trim()
+              });
+            }
+          });
+        } catch (err) {
+          console.warn("Could not fetch remote prompts collection, using starter prompts:", err);
+        }
+      }
+
+      promptBank = Array.from(byId.values());
+      await syncPromptCoverage();
+    }
+
+    async function syncPromptCoverage() {
+      const counts = new Map();
+      try {
+        const all = await fetchAllSubmissions();
+        for (const sub of all) {
+          if (sub.status === "rejected" || !sub.prompt_id) continue;
+          counts.set(sub.prompt_id, (counts.get(sub.prompt_id) || 0) + 1);
+        }
+      } catch (err) {
+        console.warn("Could not sync submission counts:", err);
+      }
+      promptSubmissionCounts = counts;
+    }
+
+    function pickBalancedRandomPrompt(excludePromptId = null) {
+      if (promptBank.length === 0) return STARTER_PROMPTS[0];
+      if (promptBank.length === 1) return promptBank[0];
+
+      // Avoid repeating the immediately preceding prompt when alternatives exist
+      const candidates = excludePromptId
+        ? promptBank.filter((p) => p.id !== excludePromptId)
+        : promptBank;
+      const pool = candidates.length > 0 ? candidates : promptBank;
+
+      // Find the minimum submission count across candidate prompts
+      let minCount = Infinity;
+      for (const p of pool) {
+        const c = promptSubmissionCounts.get(p.id) || 0;
+        if (c < minCount) minCount = c;
+      }
+
+      // Filter down to prompts tied for the fewest submissions, then pick randomly
+      const lowestBucket = pool.filter((p) => (promptSubmissionCounts.get(p.id) || 0) === minCount);
+      return lowestBucket[Math.floor(Math.random() * lowestBucket.length)];
+    }
+
+    function renderPrompt(prompt) {
+      currentPrompt = prompt;
+      const count = promptSubmissionCounts.get(prompt.id) || 0;
+      document.getElementById("promptIdLabel").textContent = `Prompt #${prompt.id}`;
+      document.getElementById("promptCountLabel").textContent = `${count} ${count === 1 ? "recording" : "recordings"}`;
+      document.getElementById("promptCatLabel").textContent = prompt.category;
+      document.getElementById("promptEnText").textContent = prompt.en;
       ibieInput.value = "";
       resetRecorderState();
       validateSubmitReady();
+    }
+
+    function advanceToNextBalancedPrompt() {
+      const next = pickBalancedRandomPrompt(currentPrompt ? currentPrompt.id : null);
+      renderPrompt(next);
     }
 
     function resetRecorderState() {
@@ -1369,8 +1464,7 @@
     document.getElementById("btnRerecord").addEventListener("click", resetRecorderState);
 
     document.getElementById("btnSkipPrompt").addEventListener("click", () => {
-      currentPromptIdx = (currentPromptIdx + 1) % STARTER_PROMPTS.length;
-      renderCurrentPrompt();
+      advanceToNextBalancedPrompt();
     });
 
     // Helper: Convert Blob to DataURL for Local Demo Mode persistence
@@ -1384,13 +1478,13 @@
 
     document.getElementById("btnSubmitContribution").addEventListener("click", async () => {
       const profile = ensureProfile();
-      if (!profile || !recordedBlob) return;
+      if (!profile || !recordedBlob || !currentPrompt) return;
 
       const btn = document.getElementById("btnSubmitContribution");
       btn.disabled = true;
       btn.textContent = "Uploading...";
 
-      const prompt = STARTER_PROMPTS[currentPromptIdx % STARTER_PROMPTS.length];
+      const prompt = currentPrompt;
       // Normalize Unicode to NFC so combining diacritics don't fragment ASR/MT tokenizers
       const cleanIbieText = ibieInput.value.trim().normalize("NFC");
       const timestamp = Date.now();
@@ -1403,6 +1497,7 @@
           records.push({
             id: `demo-${timestamp}`,
             prompt_id: prompt.id,
+            template_id: prompt.template_id || null,
             english_text: prompt.en,
             north_ibie_text: cleanIbieText,
             audio_url: dataUrl,
@@ -1427,6 +1522,7 @@
           // 2. Save Paired Metadata to Firestore
           await addDoc(collection(db, "submissions"), {
             prompt_id: prompt.id,
+            template_id: prompt.template_id || null,
             english_text: prompt.en,
             north_ibie_text: cleanIbieText,
             audio_url: downloadUrl,
@@ -1443,9 +1539,11 @@
           });
         }
 
+        // Immediately increment local count so the next pick favors under-recorded prompts
+        promptSubmissionCounts.set(prompt.id, (promptSubmissionCounts.get(prompt.id) || 0) + 1);
+
         showToast("✅ Contribution submitted! Moving to next prompt.");
-        currentPromptIdx = (currentPromptIdx + 1) % STARTER_PROMPTS.length;
-        renderCurrentPrompt();
+        advanceToNextBalancedPrompt();
       } catch (err) {
         console.error(err);
         showToast("❌ Submission failed. Check connection or Firebase rules.");
@@ -1546,6 +1644,10 @@
           await updateDoc(docRef, updatePayload);
         }
 
+        if (newStatus === "rejected") {
+          await syncPromptCoverage();
+        }
+
         showToast(
           newStatus === "verified"
             ? "🎉 Approved! Submission reached 2 upvotes and is now VERIFIED."
@@ -1601,6 +1703,7 @@
       // Clean ML schema aligned with Hugging Face / Whisper / SeamlessM4T
       return filtered.map((r) => ({
         prompt_id: r.prompt_id || "",
+        template_id: r.template_id || null,
         audio_url: r.audio_url || "",
         english_text: r.english_text || "",
         north_ibie_text: (r.north_ibie_text || "").normalize("NFC"),
@@ -1643,7 +1746,7 @@
         return;
       }
       const headers = [
-        id: , "audio_url", "english_text", "north_ibie_text",
+        "prompt_id", "template_id", "audio_url", "english_text", "north_ibie_text",
         "speaker_id", "village", "fluency", "gender", "age_group", "status"
       ];
       const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
@@ -1658,11 +1761,16 @@
     });
 
     // Boot Application
-    updateProfileUI();
-    renderCurrentPrompt();
-    if (!getProfile()) {
-      openProfileModal(true);
+    async function initApp() {
+      updateProfileUI();
+      if (!getProfile()) {
+        openProfileModal(true);
+      }
+      await loadPromptBankAndCoverage();
+      renderPrompt(pickBalancedRandomPrompt());
     }
+
+    initApp();
   </script>
 </body>
 </html>
