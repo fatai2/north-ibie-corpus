@@ -1,15 +1,16 @@
 import fs from "node:fs";
-import admin from "firebase-admin";
+import { initializeApp, cert } from "firebase-admin/app";
+import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
 const serviceAccount = JSON.parse(
-  fs.readFileSync("./north-ibie-corpus-firebase-adminsdk-fbsvc-0347dda76f.json", "utf8")
+  fs.readFileSync("./north-ibie-corpus-firebase-adminsdk-fbsvc-0347dda76f.json.json", "utf8")
 );
 
-admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount)
+initializeApp({
+  credential: cert(serviceAccount)
 });
 
-const db = admin.firestore();
+const db = getFirestore();
 
 // 1. Starter prompts (matching your app's NIB-001..NIB-025)
 const starterPrompts = [
