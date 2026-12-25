@@ -3,17 +3,7 @@ import path from "node:path";
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
-const SERVICE_ACCOUNT_PATH = JSON.parse(process.env.IVIE_SERVICE_ACCOUNT);
-
-function loadServiceAccount(filePath) {
-  const resolved = path.resolve(filePath);
-  if (!fs.existsSync(resolved)) {
-    throw new Error(`Service account file not found at: ${resolved}`);
-  }
-  return JSON.parse(fs.readFileSync(resolved, "utf8"));
-}
-
-const serviceAccount = loadServiceAccount(SERVICE_ACCOUNT_PATH);
+const serviceAccount = JSON.parse(process.env.IVIE_SERVICE_ACCOUNT);
 
 initializeApp({
   credential: cert(serviceAccount)
