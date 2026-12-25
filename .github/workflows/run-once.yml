@@ -19,5 +19,5 @@ jobs:
 
       - name: Run .mjs script
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          IVIE_SERVICE_ACCOUNT: ${{ secrets.IVIE_SERVICE_ACCOUNT }}
         run: node scripts/seed_prompts.mjs
