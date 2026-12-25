@@ -17,9 +17,6 @@ jobs:
       - name: Install dependencies
         run: npm install firebase-admin
 
-      - name: Run first .mjs script
-        run: node scripts/expand_prompts.mjs templates.json prompts_seed.json 10
-
       - name: Run next .mjs script
         env:
           IVIE_SERVICE_ACCOUNT: ${{ secrets.IVIE_SERVICE_ACCOUNT }}
