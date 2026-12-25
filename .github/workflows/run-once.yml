@@ -6,14 +6,6 @@ jobs:
   run-script:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-
-      - name: Run script
-        run: bash ./scripts/add_prompts.sh
-  run-node-script:
-    runs-on: ubuntu-latest
-    steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
