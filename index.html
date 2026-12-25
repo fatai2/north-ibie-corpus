@@ -1531,7 +1531,29 @@
         console.error(err);
       }
     });
+	
+	const MAX_AUDIO_BYTES = 5 * 1024 * 1024; // Matches the 5 MB Firebase Storage rule
 
+    function formatBytes(bytes) {
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function classifyStorageUploadError(err) {
+      const code = String(err?.code || "").toLowerCase();
+      const msg = String(err?.message || "").toLowerCase();
+
+      if (code.includes("unauthorized") || code.includes("permission-denied") || msg.includes("permission")) {
+        return "Upload blocked by Firebase Storage rules (check size, audio/* content type, or auth/rules).";
+      }
+      if (code.includes("canceled")) {
+        return "Audio upload was canceled.";
+      }
+      if (code.includes("retry-limit-exceeded") || code.includes("network") || msg.includes("offline")) {
+        return "Network error while uploading audio. Check your connection and try again.";
+      }
+      return `Audio upload failed (${err?.code || "storage-error"}).`;
+    }
+	  
     document.getElementById("btnStop").addEventListener("click", () => {
       if (mediaRecorder && mediaRecorder.state === "recording") {
         mediaRecorder.stop();
@@ -1553,6 +1575,13 @@
       const profile = ensureProfile();
       if (!profile || !recordedBlob || !currentPrompt) return;
 
+      if (recordedBlob.size > MAX_AUDIO_BYTES) {
+        const msg = `Recording is ${formatBytes(recordedBlob.size)}, which exceeds the ${formatBytes(MAX_AUDIO_BYTES)} upload limit. Re-record a shorter clip.`;
+        setMaxAudioNotice(msg, true);
+        showToast("❌ Recording exceeds the 5 MB limit.");
+        return;
+      }
+
       const btn = document.getElementById("btnSubmitContribution");
       btn.disabled = true;
       btn.textContent = "Uploading...";
@@ -1560,11 +1589,12 @@
       const prompt = currentPrompt;
       const cleanIbieText = ibieInput.value.trim().normalize("NFC");
       const timestamp = Date.now();
+      const contentType = (recordedBlob.type || "audio/webm").split(";")[0].trim() || "audio/webm";
       const storagePath = `north_ibie/${prompt.id}_${profile.speaker_id}_${timestamp}.webm`;
 
       try {
         const audioRef = ref(storage, storagePath);
-        await uploadBytes(audioRef, recordedBlob, { contentType: recordedBlob.type || "audio/webm" });
+        await uploadBytes(audioRef, recordedBlob, { contentType });
         const downloadUrl = await getDownloadURL(audioRef);
 
         await addDoc(collection(db, "submissions"), {
@@ -1589,14 +1619,16 @@
         showToast("✅ Contribution submitted! Moving to next prompt.");
         advanceToNextBalancedPrompt();
       } catch (err) {
-        console.error(err);
-        showToast("❌ Submission failed. Check Firestore & Storage rules.");
+        console.error("Submission error:", err);
+        const detail = classifyStorageUploadError(err);
+        setMaxAudioNotice(`❌ ${detail}`, true);
+        showToast(`❌ ${detail}`);
       } finally {
         btn.textContent = "Submit Translation & Audio";
         validateSubmitReady();
       }
     });
-
+	  
     /**
      * =========================================================================
      * 5. VALIDATE MODE (PEER REVIEW)
