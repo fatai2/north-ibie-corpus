@@ -14,382 +14,466 @@ const db = getFirestore();
 // 1. Starter prompts (matching your app's NIB-001..NIB-025)
 const starterPrompts = [
   {
+    "prompt_id": "TPL-MKT-001",
+    "template_id": "TPL-MKT-HAVE-NEG",
+    "category": "Market & Food",
+    "en": "There is no yam at Iddo today."
+  },
+  {
+    "prompt_id": "TPL-MKT-002",
+    "template_id": "TPL-MKT-HAVE-NEG",
+    "category": "Market & Food",
+    "en": "There is no yam at Okpekpe today."
+  },
+  {
+    "prompt_id": "TPL-MKT-003",
+    "template_id": "TPL-MKT-HAVE-NEG",
+    "category": "Market & Food",
+    "en": "There is no palm oil at the market today."
+  },
+  {
+    "prompt_id": "TPL-MKT-004",
+    "template_id": "TPL-MKT-HAVE-NEG",
+    "category": "Market & Food",
+    "en": "There is no palm oil at Imiegba today."
+  },
+  {
+    "prompt_id": "TPL-MKT-005",
+    "template_id": "TPL-MKT-HAVE-NEG",
+    "category": "Market & Food",
+    "en": "There is no palm oil at Iddo today."
+  },
+  {
+    "prompt_id": "TPL-MKT-006",
+    "template_id": "TPL-MKT-HAVE-NEG",
+    "category": "Market & Food",
+    "en": "There is no palm oil at Okpekpe today."
+  },
+  {
+    "prompt_id": "TPL-MKT-007",
+    "template_id": "TPL-MKT-BUY-NEG",
+    "category": "Market & Food",
+    "en": "My son does not want to buy garri."
+  },
+  {
+    "prompt_id": "TPL-MKT-008",
+    "template_id": "TPL-MKT-BUY-NEG",
+    "category": "Market & Food",
+    "en": "My wife does not want to buy yam."
+  },
+  {
+    "prompt_id": "TPL-MKT-009",
+    "template_id": "TPL-MKT-BUY-NEG",
+    "category": "Market & Food",
+    "en": "My husband does not want to buy palm oil."
+  },
+  {
+    "prompt_id": "TPL-MKT-010",
+    "template_id": "TPL-MKT-BUY-NEG",
+    "category": "Market & Food",
+    "en": "My wife does not want to buy fish."
+  },
+  {
+    "prompt_id": "TPL-VRB-001",
+    "template_id": "TPL-VERB-GO-NEG",
+    "category": "Everyday Verbs",
+    "en": "My mother is not going to the market this evening."
+  },
+  {
+    "prompt_id": "TPL-VRB-002",
+    "template_id": "TPL-VERB-GO-NEG",
+    "category": "Everyday Verbs",
+    "en": "My friend will not be going to Auchi the day after tomorrow."
+  },
+  {
+    "prompt_id": "TPL-VRB-003",
+    "template_id": "TPL-VERB-GO-NEG",
+    "category": "Everyday Verbs",
+    "en": "The old man will not go to the farm today."
+  },
+  {
     "prompt_id": "TPL-NUM-001",
-    "template_id": "TPL-NUM-TIME",
+    "template_id": "TPL-NUM-TIME-NEG",
     "category": "Numbers, Time & Quantities",
-    "en": "Come at six o’clock tomorrow."
+    "en": "Do not come at one o’clock tomorrow."
   },
   {
     "prompt_id": "TPL-NUM-002",
-    "template_id": "TPL-NUM-TIME",
+    "template_id": "TPL-NUM-TIME-NEG",
     "category": "Numbers, Time & Quantities",
-    "en": "Come at six o’clock on market day."
+    "en": "Do not come at one o’clock on market day."
   },
   {
     "prompt_id": "TPL-NUM-003",
-    "template_id": "TPL-NUM-TIME",
+    "template_id": "TPL-NUM-TIME-NEG",
     "category": "Numbers, Time & Quantities",
-    "en": "Come at seven o’clock today."
+    "en": "Do not come at three o’clock today."
   },
   {
     "prompt_id": "TPL-NUM-004",
-    "template_id": "TPL-NUM-TIME",
+    "template_id": "TPL-NUM-TIME-NEG",
     "category": "Numbers, Time & Quantities",
-    "en": "Come at seven o’clock tomorrow."
+    "en": "Do not come at three o’clock tomorrow."
   },
   {
     "prompt_id": "TPL-NUM-005",
-    "template_id": "TPL-NUM-TIME",
+    "template_id": "TPL-NUM-TIME-NEG",
     "category": "Numbers, Time & Quantities",
-    "en": "Come at seven o’clock on market day."
+    "en": "Do not come at three o’clock on market day."
   },
   {
     "prompt_id": "TPL-NUM-006",
-    "template_id": "TPL-NUM-TIME",
+    "template_id": "TPL-NUM-TIME-NEG",
     "category": "Numbers, Time & Quantities",
-    "en": "Come at nine o’clock today."
+    "en": "Do not come at six o’clock today."
   },
   {
     "prompt_id": "TPL-NUM-007",
-    "template_id": "TPL-NUM-COUNT",
+    "template_id": "TPL-NUM-COUNT-NEG",
     "category": "Numbers, Time & Quantities",
-    "en": "There are fifteen children in the house."
+    "en": "There are not four children in the house."
   },
   {
     "prompt_id": "TPL-NUM-008",
-    "template_id": "TPL-NUM-COUNT",
+    "template_id": "TPL-NUM-COUNT-NEG",
     "category": "Numbers, Time & Quantities",
-    "en": "There are fifteen yams in the house."
+    "en": "There are not four yams in the house."
   },
   {
     "prompt_id": "TPL-NUM-009",
-    "template_id": "TPL-NUM-COUNT",
+    "template_id": "TPL-NUM-COUNT-NEG",
     "category": "Numbers, Time & Quantities",
-    "en": "There are fifteen pots in the house."
+    "en": "There are not four pots in the house."
   },
   {
     "prompt_id": "TPL-NUM-010",
-    "template_id": "TPL-NUM-COUNT",
+    "template_id": "TPL-NUM-COUNT-NEG",
     "category": "Numbers, Time & Quantities",
-    "en": "There are fifty chairs in the house."
+    "en": "There are not eight chairs in the house."
   },
   {
     "prompt_id": "TPL-NUM-011",
-    "template_id": "TPL-NUM-COUNT",
+    "template_id": "TPL-NUM-COUNT-NEG",
     "category": "Numbers, Time & Quantities",
-    "en": "There are fifty children in the house."
+    "en": "There are not eight children in the house."
   },
   {
     "prompt_id": "TPL-NUM-012",
-    "template_id": "TPL-NUM-COUNT",
+    "template_id": "TPL-NUM-COUNT-NEG",
     "category": "Numbers, Time & Quantities",
-    "en": "There are fifty yams in the house."
+    "en": "There are not eight yams in the house."
   },
   {
     "prompt_id": "TPL-FAM-001",
-    "template_id": "TPL-FAM-WHERE",
+    "template_id": "TPL-FAM-HOME-NEG",
     "category": "Family & Community",
-    "en": "Where is your father?"
+    "en": "My mother has not returned."
   },
   {
     "prompt_id": "TPL-FAM-002",
-    "template_id": "TPL-FAM-WHERE",
+    "template_id": "TPL-FAM-HOME-NEG",
     "category": "Family & Community",
-    "en": "Where is your elder brother?"
+    "en": "My mother did not call me."
   },
   {
     "prompt_id": "TPL-FAM-003",
-    "template_id": "TPL-FAM-WHERE",
+    "template_id": "TPL-FAM-HOME-NEG",
     "category": "Family & Community",
-    "en": "Where is your elder sister?"
+    "en": "My father is not at home."
   },
   {
     "prompt_id": "TPL-FAM-004",
-    "template_id": "TPL-FAM-WHERE",
+    "template_id": "TPL-FAM-HOME-NEG",
     "category": "Family & Community",
-    "en": "Where is your grandmother?"
+    "en": "My father has not returned."
   },
   {
     "prompt_id": "TPL-FAM-005",
-    "template_id": "TPL-FAM-WHERE",
+    "template_id": "TPL-FAM-HOME-NEG",
     "category": "Family & Community",
-    "en": "Where is your child?"
+    "en": "My father did not call me."
   },
   {
     "prompt_id": "TPL-FAM-006",
-    "template_id": "TPL-FAM-WHERE",
+    "template_id": "TPL-FAM-HOME-NEG",
     "category": "Family & Community",
-    "en": "Where is your mother?"
-  },
-  {
-    "prompt_id": "TPL-FAM-007",
-    "template_id": "TPL-FAM-GREET",
-    "category": "Family & Community",
-    "en": "Please greet your family for me."
-  },
-  {
-    "prompt_id": "TPL-FAM-008",
-    "template_id": "TPL-FAM-GREET",
-    "category": "Family & Community",
-    "en": "Please greet your wife for me."
-  },
-  {
-    "prompt_id": "TPL-FAM-009",
-    "template_id": "TPL-FAM-GREET",
-    "category": "Family & Community",
-    "en": "Please greet your husband for me."
-  },
-  {
-    "prompt_id": "TPL-FAM-010",
-    "template_id": "TPL-FAM-GREET",
-    "category": "Family & Community",
-    "en": "Please greet the village head for me."
-  },
-  {
-    "prompt_id": "TPL-FAM-011",
-    "template_id": "TPL-FAM-GREET",
-    "category": "Family & Community",
-    "en": "Please greet the elders for me."
+    "en": "My elder brother is not at home."
   },
   {
     "prompt_id": "TPL-FOD-001",
-    "template_id": "TPL-FOOD-COOK",
+    "template_id": "TPL-FOOD-COOK-NEG",
     "category": "Food, Cooking & Kitchen",
-    "en": "My mother is cooking soup in the kitchen."
+    "en": "My mother has not cooked the beans yet."
   },
   {
     "prompt_id": "TPL-FOD-002",
-    "template_id": "TPL-FOOD-COOK",
+    "template_id": "TPL-FOOD-COOK-NEG",
     "category": "Food, Cooking & Kitchen",
-    "en": "My mother is cooking soup in the compound."
+    "en": "My mother has not cooked the yam yet."
   },
   {
     "prompt_id": "TPL-FOD-003",
-    "template_id": "TPL-FOOD-COOK",
+    "template_id": "TPL-FOOD-COOK-NEG",
     "category": "Food, Cooking & Kitchen",
-    "en": "The woman is cooking rice in the kitchen."
+    "en": "My mother has not cooked the soup yet."
   },
   {
     "prompt_id": "TPL-FOD-004",
-    "template_id": "TPL-FOOD-COOK",
+    "template_id": "TPL-FOOD-COOK-NEG",
     "category": "Food, Cooking & Kitchen",
-    "en": "The woman is cooking rice in the compound."
+    "en": "The woman has not cooked the rice yet."
   },
   {
     "prompt_id": "TPL-FOD-005",
-    "template_id": "TPL-FOOD-COOK",
+    "template_id": "TPL-FOOD-COOK-NEG",
     "category": "Food, Cooking & Kitchen",
-    "en": "The woman is cooking beans in the kitchen."
+    "en": "The woman has not cooked the beans yet."
   },
   {
     "prompt_id": "TPL-FOD-006",
-    "template_id": "TPL-FOOD-COOK",
+    "template_id": "TPL-FOOD-COOK-NEG",
     "category": "Food, Cooking & Kitchen",
-    "en": "The woman is cooking beans in the compound."
+    "en": "The woman has not cooked the yam yet."
   },
   {
     "prompt_id": "TPL-FOD-007",
-    "template_id": "TPL-FOOD-BRING",
+    "template_id": "TPL-FOOD-ADD-NEG",
     "category": "Food, Cooking & Kitchen",
-    "en": "Bring me the pot."
+    "en": "Do not put palm oil in the beans."
   },
   {
     "prompt_id": "TPL-FOD-008",
-    "template_id": "TPL-FOOD-BRING",
+    "template_id": "TPL-FOOD-ADD-NEG",
     "category": "Food, Cooking & Kitchen",
-    "en": "Bring me the spoon."
+    "en": "Do not put palm oil in the rice."
   },
   {
     "prompt_id": "TPL-FOD-009",
-    "template_id": "TPL-FOOD-BRING",
+    "template_id": "TPL-FOOD-ADD-NEG",
     "category": "Food, Cooking & Kitchen",
-    "en": "Bring me the plate."
+    "en": "Do not put water in the soup."
   },
   {
     "prompt_id": "TPL-FOD-010",
-    "template_id": "TPL-FOOD-BRING",
+    "template_id": "TPL-FOOD-ADD-NEG",
     "category": "Food, Cooking & Kitchen",
-    "en": "Bring me the salt."
+    "en": "Do not put water in the beans."
   },
   {
     "prompt_id": "TPL-FOD-011",
-    "template_id": "TPL-FOOD-BRING",
+    "template_id": "TPL-FOOD-ADD-NEG",
     "category": "Food, Cooking & Kitchen",
-    "en": "Bring me the pepper."
+    "en": "Do not put water in the rice."
   },
   {
     "prompt_id": "TPL-FOD-012",
-    "template_id": "TPL-FOOD-BRING",
+    "template_id": "TPL-FOOD-ADD-NEG",
     "category": "Food, Cooking & Kitchen",
-    "en": "Bring me the water."
+    "en": "Do not put salt in the soup."
   },
   {
     "prompt_id": "TPL-FRM-001",
-    "template_id": "TPL-FARM-CROP",
+    "template_id": "TPL-FARM-CROP-NEG",
     "category": "Farming, Nature & Weather",
-    "en": "We will harvest the maize tomorrow."
+    "en": "We will not weed around the cassava next week."
   },
   {
     "prompt_id": "TPL-FRM-002",
-    "template_id": "TPL-FARM-CROP",
+    "template_id": "TPL-FARM-CROP-NEG",
     "category": "Farming, Nature & Weather",
-    "en": "We will harvest the maize next week."
+    "en": "We will not weed around the cassava this month."
   },
   {
     "prompt_id": "TPL-FRM-003",
-    "template_id": "TPL-FARM-CROP",
+    "template_id": "TPL-FARM-CROP-NEG",
     "category": "Farming, Nature & Weather",
-    "en": "We will harvest the maize after the rain."
+    "en": "We will not weed around the maize tomorrow."
   },
   {
     "prompt_id": "TPL-FRM-004",
-    "template_id": "TPL-FARM-CROP",
+    "template_id": "TPL-FARM-CROP-NEG",
     "category": "Farming, Nature & Weather",
-    "en": "We will weed around the yam tomorrow."
+    "en": "We will not weed around the maize next week."
   },
   {
     "prompt_id": "TPL-FRM-005",
-    "template_id": "TPL-FARM-CROP",
+    "template_id": "TPL-FARM-CROP-NEG",
     "category": "Farming, Nature & Weather",
-    "en": "We will weed around the yam next week."
+    "en": "We will not weed around the maize this month."
   },
   {
     "prompt_id": "TPL-FRM-006",
-    "template_id": "TPL-FARM-CROP",
+    "template_id": "TPL-FARM-CROP-NEG",
     "category": "Farming, Nature & Weather",
-    "en": "We will weed around the yam after the rain."
+    "en": "We will not plant the yam tomorrow."
   },
   {
     "prompt_id": "TPL-FRM-007",
-    "template_id": "TPL-WEATHER",
+    "template_id": "TPL-WEATHER-NEG",
     "category": "Farming, Nature & Weather",
-    "en": "The sun is very hot this morning."
+    "en": "It is not raining this afternoon."
   },
   {
     "prompt_id": "TPL-FRM-008",
-    "template_id": "TPL-WEATHER",
+    "template_id": "TPL-WEATHER-NEG",
     "category": "Farming, Nature & Weather",
-    "en": "The sun is very hot this afternoon."
+    "en": "It is not raining this evening."
   },
   {
     "prompt_id": "TPL-FRM-009",
-    "template_id": "TPL-WEATHER",
+    "template_id": "TPL-WEATHER-NEG",
     "category": "Farming, Nature & Weather",
-    "en": "The sun is very hot this evening."
+    "en": "The sun is not hot this morning."
   },
   {
     "prompt_id": "TPL-FRM-010",
-    "template_id": "TPL-WEATHER",
+    "template_id": "TPL-WEATHER-NEG",
     "category": "Farming, Nature & Weather",
-    "en": "The wind is strong this morning."
+    "en": "The sun is not hot this afternoon."
   },
   {
     "prompt_id": "TPL-FRM-011",
-    "template_id": "TPL-WEATHER",
+    "template_id": "TPL-WEATHER-NEG",
     "category": "Farming, Nature & Weather",
-    "en": "The wind is strong this afternoon."
+    "en": "The sun is not hot this evening."
   },
   {
     "prompt_id": "TPL-FRM-012",
-    "template_id": "TPL-WEATHER",
+    "template_id": "TPL-WEATHER-NEG",
     "category": "Farming, Nature & Weather",
-    "en": "The wind is strong this evening."
+    "en": "The wind is not strong this morning."
   },
   {
     "prompt_id": "TPL-HLT-001",
-    "template_id": "TPL-HLT-PAIN",
+    "template_id": "TPL-HLT-PAIN-NEG",
     "category": "Health & Body",
-    "en": "My leg has been hurting since morning."
+    "en": "My head does not hurt anymore."
   },
   {
     "prompt_id": "TPL-HLT-002",
-    "template_id": "TPL-HLT-PAIN",
+    "template_id": "TPL-HLT-PAIN-NEG",
     "category": "Health & Body",
-    "en": "My leg has been hurting since yesterday."
+    "en": "My head does not hurt today."
   },
   {
     "prompt_id": "TPL-HLT-003",
-    "template_id": "TPL-HLT-PAIN",
+    "template_id": "TPL-HLT-PAIN-NEG",
     "category": "Health & Body",
-    "en": "My leg has been hurting since last week."
+    "en": "My stomach does not hurt now."
   },
   {
     "prompt_id": "TPL-HLT-004",
-    "template_id": "TPL-HLT-PAIN",
+    "template_id": "TPL-HLT-PAIN-NEG",
     "category": "Health & Body",
-    "en": "My tooth has been hurting since morning."
+    "en": "My stomach does not hurt anymore."
   },
   {
     "prompt_id": "TPL-HLT-005",
-    "template_id": "TPL-HLT-PAIN",
+    "template_id": "TPL-HLT-PAIN-NEG",
     "category": "Health & Body",
-    "en": "My tooth has been hurting since yesterday."
+    "en": "My stomach does not hurt today."
   },
   {
     "prompt_id": "TPL-HLT-006",
-    "template_id": "TPL-HLT-PAIN",
+    "template_id": "TPL-HLT-PAIN-NEG",
     "category": "Health & Body",
-    "en": "My tooth has been hurting since last week."
+    "en": "My back does not hurt now."
   },
   {
     "prompt_id": "TPL-HLT-007",
-    "template_id": "TPL-HLT-CARE",
+    "template_id": "TPL-HLT-DONT-NEG",
     "category": "Health & Body",
-    "en": "Take the child to the hospital."
+    "en": "The old man must not lift heavy things."
   },
   {
     "prompt_id": "TPL-HLT-008",
-    "template_id": "TPL-HLT-CARE",
+    "template_id": "TPL-HLT-DONT-NEG",
     "category": "Health & Body",
-    "en": "Take the child to the health centre."
+    "en": "The old man must not skip the medicine."
   },
   {
     "prompt_id": "TPL-HLT-009",
-    "template_id": "TPL-HLT-CARE",
+    "template_id": "TPL-HLT-DONT-NEG",
     "category": "Health & Body",
-    "en": "Take the old man to the hospital."
+    "en": "The old woman must not go out in the sun."
   },
   {
     "prompt_id": "TPL-HLT-010",
-    "template_id": "TPL-HLT-CARE",
+    "template_id": "TPL-HLT-DONT-NEG",
     "category": "Health & Body",
-    "en": "Take the old man to the health centre."
+    "en": "The old woman must not lift heavy things."
   },
   {
-    "prompt_id": "TPL-DAY-001",
-    "template_id": "TPL-DAY-ACT",
-    "category": "Daily Actions",
-    "en": "Have you washed your clothes today?"
+    "prompt_id": "TPL-HLT-011",
+    "template_id": "TPL-HLT-DONT-NEG",
+    "category": "Health & Body",
+    "en": "The old woman must not skip the medicine."
   },
   {
-    "prompt_id": "TPL-DAY-002",
-    "template_id": "TPL-DAY-ACT",
-    "category": "Daily Actions",
-    "en": "Have you prayed today?"
+    "prompt_id": "TPL-HLT-012",
+    "template_id": "TPL-HLT-DONT-NEG",
+    "category": "Health & Body",
+    "en": "The child must not go out in the sun."
   },
   {
-    "prompt_id": "TPL-DAY-003",
-    "template_id": "TPL-DAY-ACT",
+    "prompt_id": "TPL-DAY-007",
+    "template_id": "TPL-DAY-ACT-NEG",
     "category": "Daily Actions",
-    "en": "Have you eaten today?"
+    "en": "My mother has not fetched water today."
   },
   {
-    "prompt_id": "TPL-DAY-004",
-    "template_id": "TPL-DAY-ACT",
+    "prompt_id": "TPL-DAY-008",
+    "template_id": "TPL-DAY-ACT-NEG",
     "category": "Daily Actions",
-    "en": "Have you bathed today?"
+    "en": "My father has not prayed today."
   },
   {
-    "prompt_id": "TPL-DAY-005",
-    "template_id": "TPL-DAY-ACT",
+    "prompt_id": "TPL-DAY-009",
+    "template_id": "TPL-DAY-ACT-NEG",
     "category": "Daily Actions",
-    "en": "Have you swept the house today?"
+    "en": "The children have not eaten today."
   },
   {
-    "prompt_id": "TPL-DAY-006",
-    "template_id": "TPL-DAY-ACT",
+    "prompt_id": "TPL-DAY-010",
+    "template_id": "TPL-DAY-ACT-NEG",
     "category": "Daily Actions",
-    "en": "Have you fetched water today?"
+    "en": "The girl has not bathed today."
+  },
+  {
+    "prompt_id": "TPL-DAY-011",
+    "template_id": "TPL-DAY-ACT-NEG",
+    "category": "Daily Actions",
+    "en": "My friend has not swept the house today."
+  },
+  {
+    "prompt_id": "TPL-DAY-012",
+    "template_id": "TPL-DAY-ASK-NEG",
+    "category": "Daily Actions",
+    "en": "Have you not fetched water yet?"
+  },
+  {
+    "prompt_id": "TPL-DAY-013",
+    "template_id": "TPL-DAY-ASK-NEG",
+    "category": "Daily Actions",
+    "en": "Have you not washed your clothes yet?"
+  },
+  {
+    "prompt_id": "TPL-DAY-014",
+    "template_id": "TPL-DAY-ASK-NEG",
+    "category": "Daily Actions",
+    "en": "Have you not eaten yet?"
+  },
+  {
+    "prompt_id": "TPL-DAY-015",
+    "template_id": "TPL-DAY-ASK-NEG",
+    "category": "Daily Actions",
+    "en": "Have you not bathed yet?"
+  },
+  {
+    "prompt_id": "TPL-DAY-016",
+    "template_id": "TPL-DAY-ASK-NEG",
+    "category": "Daily Actions",
+    "en": "Have you not swept the house yet?"
   }
 ];
 
