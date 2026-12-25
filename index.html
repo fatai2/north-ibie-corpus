@@ -570,6 +570,15 @@
       margin-top: 0.6rem;
       display: none;
     }
+	.alert-info {
+      background: #fef3c7;
+      color: #92400e;
+      padding: 0.6rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      margin-top: 0.6rem;
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -635,6 +644,7 @@
             <button id="btnRerecord" class="btn btn-ghost" disabled>🔄 Re-record</button>
           </div>
           <audio id="audioPreview" controls style="display:none;"></audio>
+		  <div id="maxAudioWarn" class="alert-info"></div>
           <div id="shortAudioWarn" class="alert-warn">
             ⚠️ Recording is shorter than 0.8 seconds. Please record the full phrase clearly.
           </div>
@@ -1387,6 +1397,25 @@
       const next = pickBalancedRandomPrompt(currentPrompt ? currentPrompt.id : null);
       renderPrompt(next);
     }
+	
+	const MIN_RECORD_SEC = 0.8;
+    const MAX_RECORD_SEC = 30;
+    const MAX_WARN_REMAINING_SEC = 5;
+
+    let autoStoppedByLimit = false;
+
+    function setMaxAudioNotice(text, isStopped = false) {
+      const el = document.getElementById("maxAudioWarn");
+      if (!text) {
+        el.style.display = "none";
+        el.textContent = "";
+        return;
+      }
+      el.textContent = text;
+      el.style.background = isStopped ? "#fee2e2" : "#fef3c7";
+      el.style.color = isStopped ? "#991b1b" : "#92400e";
+      el.style.display = "block";
+    }
 
     function resetRecorderState() {
       recordedBlob = null;
@@ -1395,11 +1424,13 @@
         recordedUrl = null;
       }
       recordedDurationSec = 0;
+      autoStoppedByLimit = false;
       document.getElementById("recTimer").textContent = "00:00.0";
       document.getElementById("recDot").classList.remove("pulsing");
       const audioEl = document.getElementById("audioPreview");
       audioEl.style.display = "none";
       audioEl.src = "";
+      setMaxAudioNotice("");
       document.getElementById("shortAudioWarn").style.display = "none";
 
       document.getElementById("btnRecord").disabled = false;
@@ -1411,7 +1442,7 @@
 
     function validateSubmitReady() {
       const hasText = ibieInput.value.trim().length > 0;
-      const hasValidAudio = recordedBlob !== null && recordedDurationSec >= 0.8;
+      const hasValidAudio = recordedBlob !== null && recordedDurationSec >= MIN_RECORD_SEC;
       document.getElementById("btnSubmitContribution").disabled = !(firebaseReady && hasText && hasValidAudio);
     }
 
@@ -1421,6 +1452,8 @@
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         audioChunks = [];
+        autoStoppedByLimit = false;
+
         const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
           ? "audio/webm;codecs=opus"
           : (MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "");
@@ -1436,7 +1469,7 @@
           clearInterval(recTimerInterval);
           document.getElementById("recDot").classList.remove("pulsing");
 
-          recordedDurationSec = (performance.now() - recStartTime) / 1000;
+          recordedDurationSec = Math.min(MAX_RECORD_SEC, (performance.now() - recStartTime) / 1000);
           const finalMime = mediaRecorder.mimeType || "audio/webm";
           recordedBlob = new Blob(audioChunks, { type: finalMime });
           recordedUrl = URL.createObjectURL(recordedBlob);
@@ -1450,17 +1483,21 @@
           document.getElementById("btnListen").disabled = false;
           document.getElementById("btnRerecord").disabled = false;
 
-          if (recordedDurationSec < 0.8) {
-            document.getElementById("shortAudioWarn").style.display = "block";
-          } else {
-            document.getElementById("shortAudioWarn").style.display = "none";
+          if (autoStoppedByLimit) {
+            setMaxAudioNotice(`⏹️ Reached the ${MAX_RECORD_SEC}s maximum. Recording stopped automatically.`, true);
+				  
+																			 
           }
+
+          document.getElementById("shortAudioWarn").style.display =
+            recordedDurationSec < MIN_RECORD_SEC ? "block" : "none";
           validateSubmitReady();
         };
 
         mediaRecorder.start();
         recStartTime = performance.now();
         document.getElementById("recDot").classList.add("pulsing");
+        setMaxAudioNotice("");
         document.getElementById("shortAudioWarn").style.display = "none";
 
         document.getElementById("btnRecord").disabled = true;
@@ -1470,9 +1507,24 @@
 
         recTimerInterval = setInterval(() => {
           const elapsed = (performance.now() - recStartTime) / 1000;
+          const remaining = Math.max(0, MAX_RECORD_SEC - elapsed);
+
           const mins = String(Math.floor(elapsed / 60)).padStart(2, "0");
           const secs = (elapsed % 60).toFixed(1).padStart(4, "0");
           document.getElementById("recTimer").textContent = `${mins}:${secs}`;
+
+          if (elapsed >= MAX_RECORD_SEC) {
+            if (!autoStoppedByLimit && mediaRecorder && mediaRecorder.state === "recording") {
+              autoStoppedByLimit = true;
+              clearInterval(recTimerInterval);
+              mediaRecorder.stop();
+            }
+            return;
+          }
+
+          if (remaining <= MAX_WARN_REMAINING_SEC) {
+            setMaxAudioNotice(`⏳ Auto-stop in ${remaining.toFixed(1)}s (max ${MAX_RECORD_SEC}s).`, false);
+          }
         }, 100);
       } catch (err) {
         showToast("Microphone access denied or unavailable.");
