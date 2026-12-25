@@ -282,7 +282,7 @@ function deduplicatePrompts(records) {
 
 const rawPrompts = [
   ...starterPrompts,
-  ...loadJsonl("./numbers_cardinal.jsonl"),
+  ...loadJsonl("./templates.json"),
   ...loadJsonl("./numbers_ordinal.jsonl"),
   ...loadJsonl("./kinship.jsonl")
 ];
