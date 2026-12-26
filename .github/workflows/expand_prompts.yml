@@ -15,7 +15,7 @@ jobs:
           node-version: '24'
 
       - name: Run first .mjs script
-        run: node scripts/expand_prompts.mjs templates.json prompts_seed.json 10
+        run: node scripts/expand_prompts.mjs templates.json prompts_seed.json 12
       
       - name: Upload generated seed file
         uses: actions/upload-artifact@v4
