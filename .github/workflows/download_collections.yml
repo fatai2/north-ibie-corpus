@@ -18,7 +18,8 @@ jobs:
         run: npm install firebase-admin
 
       - name: Run db download script
-        env: IVIE_SERVICE_ACCOUNT: ${{ secrets.IVIE_SERVICE_ACCOUNT }}
+        env: 
+          IVIE_SERVICE_ACCOUNT: ${{ secrets.IVIE_SERVICE_ACCOUNT }}
         run: node scripts/download_collections.mjs
       
       - name: Upload generated seed file
