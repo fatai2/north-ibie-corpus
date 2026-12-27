@@ -1,4 +1,4 @@
-name: Expand Templates
+name: Download Firestore Collections
 on:
   workflow_dispatch:
 
