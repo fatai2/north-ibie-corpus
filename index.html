@@ -808,7 +808,25 @@
     import {
       getStorage, ref, uploadBytes, getDownloadURL
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
-
+	import {
+	  recordSessionActivity,
+	  computeGamificationSnapshot,
+	  renderGamificationPanel
+	} from "./js/gamification.js";
+	import { buildShareSummary, shareProgress } from "./js/share-card.js";
+	
+	window.addEventListener("northibie:activity", async (ev) => {
+	  const kind = ev.detail?.kind || "recording";
+	  const sessionState = recordSessionActivity({ kind });
+	  const all = firebaseReady ? await fetchAllSubmissions() : [];
+	  const profile = getProfile();
+	  const snapshot = computeGamificationSnapshot(all, profile?.speaker_id || "");
+	  renderGamificationPanel(document.getElementById("gamificationMount"), snapshot, sessionState);
+	});
+	
+	window.NorthIbieShare = { buildShareSummary, shareProgress };
+	
+	<div id="gamificationMount"></div>
     /**
      * =========================================================================
      * FIREBASE CONFIGURATION (REQUIRED)
@@ -823,7 +841,6 @@
 		messagingSenderId: "726366568813",
 		appId: "1:726366568813:web:4ce7f2f67360065a2a5a64"
 	};
-
     const modeBadge = document.getElementById("modeBadge");
     const errorBanner = document.getElementById("firebaseErrorBanner");
 
@@ -1615,8 +1632,8 @@
           downvotes: 0,
           created_at: serverTimestamp()
         });
-
-        promptSubmissionCounts.set(prompt.id, (promptSubmissionCounts.get(prompt.id) || 0) + 1);
+		promptSubmissionCounts.set(prompt.id, (promptSubmissionCounts.get(prompt.id) || 0) + 1);
+        window.dispatchEvent(new CustomEvent("northibie:activity", { detail: { kind: "recording", promptId: prompt.id } }));
         showToast("✅ Contribution submitted! Moving to next prompt.");
         advanceToNextBalancedPrompt();
       } catch (err) {
