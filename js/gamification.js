@@ -2,22 +2,22 @@ const GOAL_KEY = "north_ibie_daily_goal_v1";
 const STREAK_KEY = "north_ibie_streak_v1";
 
 export const DOMAIN_BADGES = [
-  { id: "greetings", label: "Greetings Guardian", category: "Greetings", threshold: 5 },
-  { id: "numbers_time", label: "Numbers & Time Master", category: "Numbers & Time", threshold: 5 },
-  { id: "family_community", label: "Family & Community Keeper", category: "Family & Community", threshold: 5 },
-  { id: "daily_life_home", label: "Daily Life & Home Pro", category: "Daily Life & Home", threshold: 5 },
-  { id: "farming_nature", label: "Farming & Nature Steward", category: "Farming & Nature", threshold: 5 },
-  { id: "food_cooking", label: "Food & Cooking Maestro", category: "Food & Cooking", threshold: 5 },
-  { id: "market_trade", label: "Market & Trade Pro", category: "Market & Trade", threshold: 5 },
-  { id: "health_body", label: "Health & Body Guardian", category: "Health & Body", threshold: 5 },
-  { id: "travel_transport", label: "Travel & Transport Navigator", category: "Travel & Transport", threshold: 5 },
-  { id: "festivals_tradition", label: "Festivals & Tradition Keeper", category: "Festivals & Tradition", threshold: 5 },
-  { id: "school_learning", label: "School & Learning Scholar", category: "School & Learning", threshold: 5 },
-  { id: "core_adjectives", label: "Adjectives Ace", category: "Core: Adjectives", threshold: 5 },
-  { id: "core_conjunctions", label: "Conjunctions Connector", category: "Core: Conjunctions", threshold: 5 },
-  { id: "core_prepositions", label: "Prepositions Pathfinder", category: "Core: Prepositions", threshold: 5 },
-  { id: "core_questions", label: "Questions Inquirer", category: "Core: Questions", threshold: 5 },
-  { id: "core_verbs", label: "Verbs Virtuoso", category: "Core: Verbs", threshold: 5 }
+  { id: "greetings", label: "Greetings Guardian", category: "Greetings", threshold: 6 },
+  { id: "numbers_time", label: "Numbers & Time Master", category: "Numbers & Time", threshold: 30 },
+  { id: "family_community", label: "Family & Community Keeper", category: "Family & Community", threshold: 20 },
+  { id: "daily_life_home", label: "Daily Life & Home Pro", category: "Daily Life & Home", threshold: 12 },
+  { id: "farming_nature", label: "Farming & Nature Steward", category: "Farming & Nature", threshold: 12 },
+  { id: "food_cooking", label: "Food & Cooking Maestro", category: "Food & Cooking", threshold: 12 },
+  { id: "market_trade", label: "Market & Trade Pro", category: "Market & Trade", threshold: 8 },
+  { id: "health_body", label: "Health & Body Guardian", category: "Health & Body", threshold: 8 },
+  { id: "travel_transport", label: "Travel & Transport Navigator", category: "Travel & Transport", threshold: 8 },
+  { id: "festivals_tradition", label: "Festivals & Tradition Keeper", category: "Festivals & Tradition", threshold: 8 },
+  { id: "school_learning", label: "School & Learning Scholar", category: "School & Learning", threshold: 6 },
+  { id: "core_adjectives", label: "Adjectives Ace", category: "Core: Adjectives", threshold: 12 },
+  { id: "core_conjunctions", label: "Conjunctions Connector", category: "Core: Conjunctions", threshold: 20 },
+  { id: "core_prepositions", label: "Prepositions Pathfinder", category: "Core: Prepositions", threshold: 12 },
+  { id: "core_questions", label: "Questions Inquirer", category: "Core: Questions", threshold: 8 },
+  { id: "core_verbs", label: "Verbs Virtuoso", category: "Core: Verbs", threshold: 6 }
 ];
 
 function todayKey() {
