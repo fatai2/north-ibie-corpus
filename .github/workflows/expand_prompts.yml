@@ -22,3 +22,7 @@ jobs:
         with:
           name: prompts-seed
           path: prompts_seed.json
+          
+      - name: Download a Build Artifact
+        uses: actions/download-artifact@v8.0.2
+        
