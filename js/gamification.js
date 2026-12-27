@@ -127,13 +127,21 @@ export function renderGamificationPanel(container, snapshot, sessionState, conte
   container.innerHTML = `
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
-        <div><strong>Daily Goal:</strong> ${goal.recordings}/${goal.targetClips} clips • ${goal.reviews}/${goal.targetReviews} reviews • <strong>Streak:</strong> ${streak.count}d • <strong>Points:</strong> ${snapshot.points}</div>
+        <div><strong>Your Daily Goal:</strong> ${goal.recordings}/${goal.targetClips} clips • ${goal.reviews}/${goal.targetReviews} reviews • <strong>Streak:</strong> ${streak.count}d • <strong>Points:</strong> ${snapshot.points}</div>
+        <progress value="${clipPct}" max="100" style="width:100%;margin:0.4rem 0;"></progress>
         <button type="button" class="btn btn-secondary" data-share-progress>Share Progress</button>
       </div>
-      <div data-share-status style="font-size:0.82rem;margin-top:0.35rem;min-height:1.1em;"></div>
-      <progress value="${clipPct}" max="100" style="width:100%;margin:0.4rem 0;"></progress>
-      <div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin:0.4rem 0;">${badgeHtml}</div>
-      <ul style="margin:0.4rem 0 0;padding-left:1.2rem;">${villageRows || "<li>No village totals yet.</li>"}</ul>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+        <div><strong>Your Awards</strong></div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin:0.4rem 0;">${badgeHtml}</div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+        <ul style="margin:0.4rem 0 0;padding-left:1.2rem;">${villageRows || "<li>No village totals yet.</li>"}</ul>
+      </div>
     </div>
   `;
 
