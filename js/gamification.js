@@ -140,6 +140,7 @@ export function renderGamificationPanel(container, snapshot, sessionState, conte
     </div>
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+        <div><strong>Hometown Rankings</strong></div>
         <ul style="margin:0.4rem 0 0;padding-left:1.2rem;">${villageRows || "<li>No village totals yet.</li>"}</ul>
       </div>
     </div>
