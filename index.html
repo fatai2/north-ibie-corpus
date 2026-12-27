@@ -919,7 +919,7 @@
       try {
         await getDocs(query(collection(db, "submissions"), limit(1)));
         clearFirebaseError();
-        modeBadge.textContent = "Live Firebase";
+        modeBadge.textContent = "Live";
         modeBadge.className = "badge badge-live";
         return true;
       } catch (err) {
