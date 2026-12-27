@@ -5,11 +5,11 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
 const serviceAccount = JSON.parse(process.env.IVIE_SERVICE_ACCOUNT);
 
-admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount)
+initializeApp({
+  credential: cert(serviceAccount)
 });
 
-const db = admin.firestore();
+const db = getFirestore();
 
 async function exportDatabase() {
   const collections = await db.listCollections();
