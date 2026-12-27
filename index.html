@@ -1722,7 +1722,9 @@
         if (!isApprove && reasons.length > 0) {
           updatePayload.last_reject_reasons = reasons;
         }
-        await updateDoc(docRef, updatePayload);
+		  
+		await updateDoc(docRef, updatePayload);
+        window.dispatchEvent(new CustomEvent("northibie:activity", { detail: { kind: "review", status: newStatus } }));
 
         if (newStatus === "rejected") {
           await syncPromptCoverage();
