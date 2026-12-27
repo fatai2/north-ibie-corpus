@@ -25,7 +25,7 @@ jobs:
       - name: Upload generated seed file
         uses: actions/upload-artifact@v6
         with:
-          name: prompts-seed
+          name: ivie_prompts
           path: prompts_seed.json
           
       - name: Download a Build Artifact
