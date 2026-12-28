@@ -30,7 +30,7 @@ export function buildStreakNotificationCopy(streakDays, hometown = "your hometow
     };
   }
   return {
-    title: "Daily Etsako check-in",
+    title: "Daily North Ibie check-in",
     body: `Record a prompt or review a clip today to represent ${hometown}.`
   };
 }
@@ -116,8 +116,8 @@ export async function enableFcmNotifications({
   }
 
   const [{ initializeApp, getApps }, { getMessaging, getToken, onMessage }] = await Promise.all([
-    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
-    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js")
+    import("https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js"),
+    import("https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging.js")
   ]);
 
   const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
