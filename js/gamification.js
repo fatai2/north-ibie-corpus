@@ -140,13 +140,22 @@ export function renderGamificationPanel(container, snapshot, sessionState, conte
     .map((v) => `<li><strong>${String(v.village).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)}</strong> — ${v.verified} verified / ${v.total} total</li>`)
     .join("");
 
+  // Green until this browser has registered alerts for the signed-in user
+  const ALERTS_KEY = "north_ibie_alerts_uid";
+  let alertsOn = false;
+  try {
+    alertsOn = typeof Notification !== "undefined" && Notification.permission === "granted" &&
+      !!context.speakerId && localStorage.getItem(ALERTS_KEY) === context.speakerId;
+  } catch {}
+  const offStyle = "background:#15803d;border-color:#15803d;color:#fff;";
+
   container.innerHTML = `
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
         <div><strong>Your Daily Goal:</strong> ${goal.recordings}/${goal.targetClips} clips • ${goal.reviews}/${goal.targetReviews} reviews • <strong>Streak:</strong> ${streak.count}d • <strong>Points:</strong> ${snapshot.points}</div>
         <progress value="${clipPct}" max="100" style="width:100%;margin:0.4rem 0;"></progress>
         <button type="button" class="btn btn-secondary" data-share-progress>Share Progress</button>
-        <button type="button" class="btn btn-secondary" data-enable-notifications>Enable Push Alerts</button>
+        <button type="button" class="btn btn-secondary" data-enable-notifications style="${alertsOn ? "" : offStyle}">${alertsOn ? "Push Alerts On" : "Enable Push Alerts"}</button>
         <span class="muted" data-fcm-status style="font-size:0.85rem;"></span>
         <span class="muted" data-share-status style="font-size:0.85rem;"></span>
       </div>
@@ -184,6 +193,11 @@ export function renderGamificationPanel(container, snapshot, sessionState, conte
 			  db: context.db,
 			  firestoreModule: context.firestoreModule
 			});
+			if (res.status === "registered" && context.speakerId) {
+			  localStorage.setItem(ALERTS_KEY, context.speakerId);
+			  notifyBtn.removeAttribute("style");
+			  notifyBtn.textContent = "Push Alerts On";
+			}
 			if (fcmStatusEl) {
 			  fcmStatusEl.textContent =
 				 res.status === "registered"
@@ -192,6 +206,9 @@ export function renderGamificationPanel(container, snapshot, sessionState, conte
 					  ? "Browser alerts enabled (add FCM keys for background push)."
 					  : `Notifications: ${res.status}`;
 			}
+		 } catch (err) {
+			console.error("Push setup failed:", err);
+			if (fcmStatusEl) fcmStatusEl.textContent = "Could not enable alerts. Please try again.";
 		 } finally {
 			notifyBtn.disabled = false;
 		 }
