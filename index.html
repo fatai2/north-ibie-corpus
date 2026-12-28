@@ -804,8 +804,9 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
-      getFirestore, collection, query, limit, addDoc, getDocs, doc, updateDoc, increment, serverTimestamp, setDoc, arrayUnion
+      getFirestore, collection, query, limit, addDoc, getDocs, doc, updateDoc, increment, serverTimestamp, setDoc, arrayUnion, runTransaction
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
       getStorage, ref, uploadBytes, getDownloadURL
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
@@ -847,7 +848,7 @@
 	    document.getElementById("gamificationMount"),
 	    computeGamificationSnapshot(rows, speakerId),
 	    sessionState,
-	    { firebaseConfig, vapidKey, speakerId, village, db: firebaseReady ? db : null,
+	    { firebaseConfig, vapidKey, speakerId: auth?.currentUser?.uid || "", village, db: firebaseReady ? db : null,
 	      firestoreModule: firebaseReady ? firestoreModule : null, milestone: 500 }
 	  );
 	}
@@ -860,7 +861,7 @@
 	    await syncStreakAndNotify({
 	      streak: sessionState.streak,
 	      hometown: profile?.village || "your hometown",
-	      speakerId: profile?.speaker_id || "",
+	      speakerId: auth?.currentUser?.uid || "",
 	      db: firebaseReady ? db : null,
 	      firestoreModule: firebaseReady ? firestoreModule : null
 	    });
@@ -889,6 +890,7 @@
     // Module-scoped Firebase state (declared before any async functions)
     let app = null;
     let db = null;
+    let auth = null;
     let storage = null;
     let firebaseReady = false;
 
@@ -1667,6 +1669,7 @@
           audio_url: downloadUrl,
           storage_path: storagePath,
           speaker_id: profile.speaker_id,
+          owner_uid: auth.currentUser.uid,
           village: profile.village,
           fluency: profile.fluency,
           age_group: profile.age_group,
@@ -1709,7 +1712,7 @@
 
       const all = await fetchAllSubmissions();
       pendingQueue = all.filter(
-        (item) => item.status === "pending" && item.speaker_id !== mySpeakerId
+        (item) => item.status === "pending" && item.speaker_id !== mySpeakerId && item.owner_uid !== auth.currentUser.uid
       );
       renderNextValidationItem();
     }
@@ -1748,26 +1751,27 @@
     async function handleVote(isApprove) {
       if (!requireFirebase() || !ensureProfile() || !currentValItem) return;
 
-      const newUpvotes = (currentValItem.upvotes || 0) + (isApprove ? 1 : 0);
-      const newDownvotes = (currentValItem.downvotes || 0) + (isApprove ? 0 : 1);
       let newStatus = "pending";
-      if (newUpvotes >= 2) newStatus = "verified";
-      if (newDownvotes >= 2) newStatus = "rejected";
 
       const reasons = Array.from(document.querySelectorAll("#rejectCheckboxes input:checked")).map((c) => c.value);
 
       try {
+        const uid = auth.currentUser.uid;
         const docRef = doc(db, "submissions", currentValItem.id);
-        const updatePayload = {
-          upvotes: increment(isApprove ? 1 : 0),
-          downvotes: increment(isApprove ? 0 : 1),
-          status: newStatus
-        };
-        if (!isApprove && reasons.length > 0) {
-          updatePayload.last_reject_reasons = reasons;
-        }
-		  
-		await updateDoc(docRef, updatePayload);
+        const reviewRef = doc(db, "submissions", currentValItem.id, "reviews", uid);
+
+        await runTransaction(db, async (tx) => {
+          if ((await tx.get(reviewRef)).exists()) throw new Error("already-reviewed");
+          const d = (await tx.get(docRef)).data();
+          if (d.status !== "pending") throw new Error("already-closed");
+          const up = (d.upvotes || 0) + (isApprove ? 1 : 0);
+          const down = (d.downvotes || 0) + (isApprove ? 0 : 1);
+          newStatus = up >= 2 ? "verified" : down >= 2 ? "rejected" : "pending";
+          const update = { upvotes: up, downvotes: down, status: newStatus };
+          if (!isApprove && reasons.length) update.last_reject_reasons = reasons;
+          tx.set(reviewRef, { approve: isApprove });
+          tx.update(docRef, update);
+        });
         window.dispatchEvent(new CustomEvent("northibie:activity", { detail: { kind: "review", status: newStatus } }));
 
         if (newStatus === "rejected") {
@@ -1786,7 +1790,13 @@
         renderNextValidationItem();
       } catch (err) {
         console.error(err);
-        showToast("Error saving review.");
+        if (String(err.message).startsWith("already-")) {
+          showToast("That clip has already been reviewed. Here is the next one.");
+          pendingQueue.shift();
+          renderNextValidationItem();
+        } else {
+          showToast("Error saving review.");
+        }
       }
     }
 
@@ -1896,6 +1906,10 @@
 
         const clientReady = initFirebaseClient();
         if (!clientReady) return;
+
+        auth = getAuth(app);
+        await auth.authStateReady();
+        if (!auth.currentUser) await signInAnonymously(auth);
 
         const connected = await checkFirestoreReadAccess();
         if (!connected) return;
