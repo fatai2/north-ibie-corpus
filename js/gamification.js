@@ -130,6 +130,8 @@ export function renderGamificationPanel(container, snapshot, sessionState, conte
         <div><strong>Your Daily Goal:</strong> ${goal.recordings}/${goal.targetClips} clips • ${goal.reviews}/${goal.targetReviews} reviews • <strong>Streak:</strong> ${streak.count}d • <strong>Points:</strong> ${snapshot.points}</div>
         <progress value="${clipPct}" max="100" style="width:100%;margin:0.4rem 0;"></progress>
         <button type="button" class="btn btn-secondary" data-share-progress>Share Progress</button>
+        <button type="button" class="btn btn-secondary" data-enable-notifications>Enable Push Alerts</button>
+        <span class="muted" data-fcm-status style="font-size:0.85rem;"></span>
       </div>
     </div>
     <div class="card">
@@ -145,6 +147,39 @@ export function renderGamificationPanel(container, snapshot, sessionState, conte
       </div>
     </div>
   `;
+
+	const notifyBtn = container.querySelector("[data-enable-notifications]");
+	const fcmStatusEl = container.querySelector("[data-fcm-status]");
+	if (notifyBtn) {
+	  notifyBtn.addEventListener("click", async () => {
+		 const fcmMod = window.NorthIbieFCM;
+		 if (!fcmMod || typeof fcmMod.enableFcmNotifications !== "function") {
+			if (fcmStatusEl) fcmStatusEl.textContent = "FCM module not loaded.";
+			return;
+		 }
+		 notifyBtn.disabled = true;
+		 try {
+			const res = await fcmMod.enableFcmNotifications({
+			  firebaseConfig: context.firebaseConfig,
+			  vapidKey: context.vapidKey,
+			  userId: context.speakerId,
+			  hometown: context.village || snapshot.villages[0]?.village || "your hometown",
+			  db: context.db,
+			  firestoreModule: context.firestoreModule
+			});
+			if (fcmStatusEl) {
+			  fcmStatusEl.textContent =
+				 res.status === "registered"
+					? "Push notifications enabled."
+					: res.status === "granted_local_only"
+					  ? "Browser alerts enabled (add FCM keys for background push)."
+					  : `Notifications: ${res.status}`;
+			}
+		 } finally {
+			notifyBtn.disabled = false;
+		 }
+	  });
+ }
 
   const shareBtn = container.querySelector("[data-share-progress]");
   const statusEl = container.querySelector("[data-share-status]");
