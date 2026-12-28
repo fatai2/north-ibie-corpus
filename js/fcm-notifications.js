@@ -164,6 +164,19 @@ export async function syncStreakAndNotify({
   const today = new Date().toISOString().slice(0, 10);
   const count = streak?.count || 0;
 
+  await setDoc(
+      doc(db, "notification_subscribers", speakerId),
+      {
+        userId: speakerId,
+        streakDays: count,
+        lastActiveDate: streak?.lastActive || today,
+        hometown,
+        prefs,
+        updatedAt: new Date().toISOString()
+      },
+      { merge: true }
+    );
+
   if (prefs.streakAlerts && count > 1) {
     const lastCongrats = localStorage.getItem(LAST_CONGRATS_KEY);
     if (lastCongrats !== today) {
