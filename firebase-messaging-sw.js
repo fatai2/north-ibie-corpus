@@ -1,0 +1,51 @@
+/* global importScripts, firebase */
+importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
+
+const SW_FIREBASE_CONFIG = self.__NORTH_IBIE_FIREBASE_CONFIG__ || {
+  apiKey: "REPLACE_WITH_API_KEY",
+  authDomain: "REPLACE_WITH_AUTH_DOMAIN",
+  projectId: "REPLACE_WITH_PROJECT_ID",
+  storageBucket: "REPLACE_WITH_STORAGE_BUCKET",
+  messagingSenderId: "REPLACE_WITH_SENDER_ID",
+  appId: "REPLACE_WITH_APP_ID"
+};
+
+if (SW_FIREBASE_CONFIG.apiKey && !SW_FIREBASE_CONFIG.apiKey.startsWith("REPLACE_")) {
+  firebase.initializeApp(SW_FIREBASE_CONFIG);
+  const messaging = firebase.messaging();
+
+  messaging.onBackgroundMessage((payload) => {
+    const title = payload.notification?.title || payload.data?.title || "North Ibie Corpus";
+    const body = payload.notification?.body || payload.data?.body || "Time for your daily Etsako check-in.";
+    const route = payload.data?.route || "./";
+
+    self.registration.showNotification(title, {
+      body,
+      icon: "./icons/icon-192.png",
+      badge: "./icons/icon-192.png",
+      tag: payload.data?.type || "north-ibie-reminder",
+      data: { url: route, ...(payload.data || {}) }
+    });
+  });
+}
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = event.notification.data?.url || "./";
+
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ("focus" in client) {
+          client.navigate(targetUrl);
+          return client.focus();
+        }
+      }
+      if (clients.openWindow) {
+        return clients.openWindow(targetUrl);
+      }
+      return undefined;
+    })
+  );
+});
