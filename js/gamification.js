@@ -59,6 +59,22 @@ export function recordSessionActivity({ targetClips = 5, targetReviews = 3, kind
   return { goal, streak };
 }
 
+// Read today's goal and streak without counting a new activity
+export function readSessionState() {
+  const read = (key) => {
+    try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; }
+  };
+  const day = (ago) => new Date(Date.now() - ago * 86400000).toISOString().slice(0, 10);
+  const g = read(GOAL_KEY);
+  const s = read(STREAK_KEY) || { count: 0 };
+  const alive = [day(0), day(1)].includes(s.lastActive) ||
+    (s.lastActive === day(2) && s.graceUsedFor !== day(1));
+  return {
+    goal: { recordings: 0, reviews: 0, targetClips: 5, targetReviews: 3, ...(g?.date === day(0) ? g : {}) },
+    streak: { ...s, count: alive ? s.count : 0 }
+  };
+}
+
 export function computeGamificationSnapshot(submissions = [], speakerId = "") {
   const mine = submissions.filter((s) => s.speaker_id === speakerId && s.status !== "rejected");
   const verifiedMine = mine.filter((s) => s.status === "verified");
@@ -121,7 +137,7 @@ export function renderGamificationPanel(container, snapshot, sessionState, conte
 
   const villageRows = snapshot.villages
     .slice(0, 6)
-    .map((v) => `<li><strong>${v.village}</strong> — ${v.verified} verified / ${v.total} total</li>`)
+    .map((v) => `<li><strong>${String(v.village).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)}</strong> — ${v.verified} verified / ${v.total} total</li>`)
     .join("");
 
   container.innerHTML = `
@@ -132,6 +148,7 @@ export function renderGamificationPanel(container, snapshot, sessionState, conte
         <button type="button" class="btn btn-secondary" data-share-progress>Share Progress</button>
         <button type="button" class="btn btn-secondary" data-enable-notifications>Enable Push Alerts</button>
         <span class="muted" data-fcm-status style="font-size:0.85rem;"></span>
+        <span class="muted" data-share-status style="font-size:0.85rem;"></span>
       </div>
     </div>
     <div class="card">
