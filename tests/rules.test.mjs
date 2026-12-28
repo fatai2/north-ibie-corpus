@@ -6,11 +6,18 @@ import { doc, setDoc, runTransaction } from "firebase/firestore";
 let env;
 const as = (uid) => env.authenticatedContext(uid).firestore();
 const clip = { owner_uid: "owner", status: "pending", upvotes: 0, downvotes: 0 };
-const vote = (uid, up, status, extra = {}) => runTransaction(as(uid), async (tx) => {
+// One Firestore instance per vote, with the same reads and writes as handleVote
+const vote = (uid, up, status, extra = {}) => {
   const db = as(uid);
-  tx.set(doc(db, "submissions/a/reviews", uid), { approve: true });
-  tx.update(doc(db, "submissions/a"), { upvotes: up, status, ...extra });
-});
+  const clipRef = doc(db, "submissions/a");
+  const reviewRef = doc(db, "submissions/a/reviews", uid);
+  return runTransaction(db, async (tx) => {
+    await tx.get(reviewRef);
+    await tx.get(clipRef);
+    tx.set(reviewRef, { approve: true });
+    tx.update(clipRef, { upvotes: up, status, ...extra });
+  });
+};
 before(async () => {
   env = await initializeTestEnvironment({ projectId: "demo-test", firestore: { rules: readFileSync("firestore.rules", "utf8") } });
 });
