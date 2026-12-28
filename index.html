@@ -1932,5 +1932,37 @@
       console.error("Fatal startup rejection:", err);
     });
   </script>  
+  <!-- iPhone/iPad install hint (hidden once installed or dismissed) -->
+  <script>
+    (function () {
+      var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      var installed = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+      var KEY = "north_ibie_install_hint_dismissed", dismissed = false;
+      try { dismissed = localStorage.getItem(KEY) === "1"; } catch (e) {}
+      if (!ios || installed || dismissed) return;
+
+      var bar = document.createElement("div");
+      bar.id = "installHint";
+      bar.setAttribute("role", "note");
+      bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:10000;display:flex;gap:12px;align-items:center;" +
+        "padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:#15803d;color:#fff;" +
+        "font:15px/1.4 system-ui,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.25)";
+      var text = document.createElement("span");
+      text.style.flex = "1";
+      text.textContent = "To get alerts, tap Share, then Add to Home Screen. Open the app from its new icon before setting up your profile.";
+      var close = document.createElement("button");
+      close.type = "button";
+      close.textContent = "✕";
+      close.setAttribute("aria-label", "Dismiss");
+      close.style.cssText = "background:none;border:0;color:#fff;font-size:20px;min-width:44px;min-height:44px";
+      close.onclick = function () {
+        bar.remove();
+        try { localStorage.setItem(KEY, "1"); } catch (e) {}
+      };
+      bar.append(text, close);
+      document.body.appendChild(bar);
+    })();
+  </script>
 </body>
 </html>
