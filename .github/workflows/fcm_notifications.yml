@@ -1,0 +1,26 @@
+name: Send FCM Reminders
+
+on:
+  schedule:
+    - cron: "0 18 * * *" # Daily 18:00 UTC (streak-at-risk & daily check-in)
+    - cron: "0 12 * * 1,4" # Mon/Thu 12:00 UTC (hometown rankings)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Notification mode (daily, streak_risk, hometown_rank)"
+        required: false
+        default: "daily"
+
+jobs:
+  send-fcm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - run: npm install firebase-admin
+      - env:
+          IVIE_SERVICE_ACCOUNT: ${{ secrets.IVIE_SERVICE_ACCOUNT }}
+          FCM_MODE: ${{ github.event.inputs.mode || 'daily' }}
+        run: node scripts/send_fcm_notifications.mjs
