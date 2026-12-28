@@ -810,23 +810,61 @@
       getStorage, ref, uploadBytes, getDownloadURL
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 	import {
+	  doc, setDoc, arrayUnion
+	} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+	import {
 	  recordSessionActivity,
 	  computeGamificationSnapshot,
 	  renderGamificationPanel
 	} from "./js/gamification.js";
 	import { buildShareSummary, shareProgress } from "./js/share-card.js";
+	import {
+	  enableFcmNotifications,
+	  syncStreakAndNotify,
+	  loadNotificationPrefs
+	} from "./js/fcm-notifications.js";
+	
+	window.NorthIbieShare = { buildShareSummary, shareProgress };
+	window.NorthIbieFCM = { enableFcmNotifications, syncStreakAndNotify, loadNotificationPrefs };
+	
+	// Set this from Firebase Console > Cloud Messaging > Web Push certificates
+	const vapidKey = "REPLACE_WITH_WEB_PUSH_VAPID_KEY";
+	const firestoreModule = { doc, setDoc, arrayUnion };
 	
 	window.addEventListener("northibie:activity", async (ev) => {
 	  const kind = ev.detail?.kind || "recording";
 	  const sessionState = recordSessionActivity({ kind });
 	  const all = firebaseReady ? await fetchAllSubmissions() : [];
 	  const profile = getProfile();
-	  const snapshot = computeGamificationSnapshot(all, profile?.speaker_id || "");
-	  renderGamificationPanel(document.getElementById("gamificationMount"), snapshot, sessionState);
+	  const speakerId = profile?.speaker_id || "";
+	  const village = profile?.village || "";
+	  const snapshot = computeGamificationSnapshot(all, speakerId);
+	
+	  await syncStreakAndNotify({
+	    streak: sessionState.streak,
+	    hometown: village || snapshot.villages[0]?.village || "your hometown",
+	    speakerId,
+	    db: firebaseReady ? db : null,
+	    firestoreModule: firebaseReady ? firestoreModule : null
+	  });
+	
+	  renderGamificationPanel(
+	    document.getElementById("gamificationMount"),
+	    snapshot,
+	    sessionState,
+	    {
+	      firebaseConfig,
+	      vapidKey,
+	      speakerId,
+	      village,
+	      db: firebaseReady ? db : null,
+	      firestoreModule: firebaseReady ? firestoreModule : null,
+	      milestone: 500
+	    }
+	  );
 	});
 	
-	window.NorthIbieShare = { buildShareSummary, shareProgress };
-	
+
     /**
      * =========================================================================
      * FIREBASE CONFIGURATION (REQUIRED)
