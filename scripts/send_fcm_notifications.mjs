@@ -1,4 +1,6 @@
-import admin from "firebase-admin";
+import { initializeApp, cert, getApps } from "firebase-admin/app";
+import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getMessaging } from "firebase-admin/messaging";
 
 const rawServiceAccount = process.env.IVIE_SERVICE_ACCOUNT;
 if (!rawServiceAccount) {
@@ -6,13 +8,20 @@ if (!rawServiceAccount) {
   process.exit(1);
 }
 
-const serviceAccount = JSON.parse(rawServiceAccount);
-if (!admin.apps.length) {
-  admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
+let serviceAccount;
+try {
+  serviceAccount = JSON.parse(rawServiceAccount);
+} catch (err) {
+  console.error("Invalid IVIE_SERVICE_ACCOUNT JSON:", err?.message || err);
+  process.exit(1);
 }
 
-const db = admin.firestore();
-const messaging = admin.messaging();
+const app = getApps().length
+  ? getApps()[0]
+  : initializeApp({ credential: cert(serviceAccount) });
+
+const db = getFirestore(app);
+const messaging = getMessaging(app);
 
 function todayInTimezone(tz = "UTC") {
   try {
@@ -131,7 +140,7 @@ async function main() {
 
     const updates = {};
     if (staleTokens.length) {
-      updates.fcmTokens = admin.firestore.FieldValue.arrayRemove(...staleTokens);
+      updates.fcmTokens = FieldValue.arrayRemove(...staleTokens);
     }
     if (msg.type === "streak_congrats") {
       updates.lastStreakCongratulatedDate = todayInTimezone(sub.timezone || "UTC");
