@@ -1,7 +1,7 @@
 {
-  "name": "North Ibie Corpus",
-  "short_name": "North Ibie",
-  "description": "Record and check North Ibie Etsako speech.",
+  "name": "Unu Ivie (North Ibie)",
+  "short_name": "Unu Ivie",
+  "description": "An app for archiving the North Ibie Etsako speech.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
